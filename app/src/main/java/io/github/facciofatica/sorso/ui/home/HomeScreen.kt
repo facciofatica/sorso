@@ -229,10 +229,11 @@ fun HomeScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(palette.background)
             .onGloballyPositioned { screenHeight = it.size.height.toFloat() }
-            // Lets the light theme's text use "difference" against water and paper only.
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+            // Lets the light theme's text use "difference" against water and paper. The paper must be
+            // drawn inside this layer, otherwise the text blends with nothing and stays white.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(palette.background),
     ) {
         val infinite = rememberInfiniteTransition(label = "waves")
         val phaseFront by infinite.animateFloat(
