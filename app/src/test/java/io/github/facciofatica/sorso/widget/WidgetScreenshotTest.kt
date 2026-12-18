@@ -30,10 +30,10 @@ class WidgetScreenshotTest {
             val tag = if (dark) "dark" else "light"
             for ((label, total) in listOf("half" to 1050, "empty" to 0, "full" to 2400)) {
                 val data = WidgetData(total, 2250, 12, week, listOf(150, 250, 500))
-                save("widget_level_${label}_$tag", WidgetRenderer.level(context, data, 170f, 170f, dark, it))
-                save("widget_bar_${label}_$tag", WidgetRenderer.bar(context, data, 350f, 90f, dark, it))
+                save("widget_level_${label}_$tag", WidgetRenderer.flatten(WidgetRenderer.level(context, data, 170f, 170f, it), dark))
+                save("widget_bar_${label}_$tag", WidgetRenderer.flatten(WidgetRenderer.bar(context, data, 350f, 90f, it), dark))
             }
-            save("widget_streak_$tag", WidgetRenderer.streak(context, WidgetData(1050, 2250, 12, week, listOf(150, 250, 500)), 170f, 170f, dark, it))
+            save("widget_streak_$tag", WidgetRenderer.flatten(WidgetRenderer.streak(context, WidgetData(1050, 2250, 12, week, listOf(150, 250, 500)), 170f, 170f), dark))
         }
     }
 }

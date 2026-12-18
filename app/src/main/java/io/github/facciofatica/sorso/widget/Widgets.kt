@@ -6,7 +6,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
+import androidx.glance.background
+import androidx.glance.unit.ColorProvider
+import io.github.facciofatica.sorso.data.ThemeMode
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -45,33 +50,43 @@ import java.util.Locale
 
 private fun Context.locale(): Locale = resources.configuration.locales[0]
 
-/** Common shell: the drawn picture, rounded, opening the app; [taps] go on top. */
+/** Day/night colour of a role, or a fixed one when the app forces a theme. */
+private fun provider(day: Int, night: Int, theme: ThemeMode): ColorProvider = when (theme) {
+    ThemeMode.Auto -> androidx.glance.color.ColorProvider(day = Color(day), night = Color(night))
+    ThemeMode.Light -> ColorProvider(Color(day))
+    ThemeMode.Dark -> ColorProvider(Color(night))
+}
+
+/** Common shell: the drawn layers, rounded, opening the app; [taps] go on top. */
 @Composable
 private fun Picture(
     data: WidgetData,
     description: String,
-    draw: (Context, WidgetData, Float, Float, Boolean, Locale) -> android.graphics.Bitmap,
+    draw: (Context, WidgetData, Float, Float) -> WidgetRenderer.Layers,
     taps: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val dark = WidgetRenderer.isDark(context, data.theme)
-    val bitmap = remember(data, size, dark) {
-        draw(context, data, size.width.value, size.height.value, dark, context.locale())
-    }
+    val layers = remember(data, size) { draw(context, data, size.width.value, size.height.value) }
+    val paper = WidgetRenderer.Role.Paper
     Box(
         GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
             .cornerRadius(RADIUS_DP.dp)
-            .clickable(actionStartActivity<MainActivity>()),
+            .background(provider(paper.day, paper.night, data.theme))
+            .clickable(actionStartActivity<MainActivity>())
+            .semantics { contentDescription = description },
     ) {
-        Image(
-            provider = ImageProvider(bitmap),
-            contentDescription = description,
-            contentScale = ContentScale.FillBounds,
-            modifier = GlanceModifier.fillMaxSize(),
-        )
+        layers.order.forEach { role ->
+            Image(
+                provider = ImageProvider(layers.masks.getValue(role)),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = ColorFilter.tint(provider(role.day, role.night, data.theme)),
+                modifier = GlanceModifier.fillMaxSize(),
+            )
+        }
         taps()
     }
 }
@@ -108,7 +123,7 @@ class LevelWidget : LiveWidget() {
     override fun Content(data: WidgetData) {
         val context = LocalContext.current
         val text = context.getString(R.string.widget_of_goal, groupThousands(data.goal, context.locale()))
-        Picture(data, "${groupThousands(data.total, context.locale())} $text", WidgetRenderer::level) {
+        Picture(data, "${groupThousands(data.total, context.locale())} $text", { c, d, w, h -> WidgetRenderer.level(c, d, w, h, c.locale()) }) {
             Box(GlanceModifier.fillMaxSize().padding(PAD_DP.dp), contentAlignment = Alignment.BottomEnd) {
                 TapArea(data.formats[1], GlanceModifier.size(PLUS_DP.dp).cornerRadius((PLUS_DP / 2).dp))
             }
@@ -122,7 +137,7 @@ class BarWidget : LiveWidget() {
     override fun Content(data: WidgetData) {
         val context = LocalContext.current
         val locale = context.locale()
-        Picture(data, "${groupThousands(data.total, locale)} / ${groupThousands(data.goal, locale)} ml", WidgetRenderer::bar) {
+        Picture(data, "${groupThousands(data.total, locale)} / ${groupThousands(data.goal, locale)} ml", { c, d, w, h -> WidgetRenderer.bar(c, d, w, h, c.locale()) }) {
             Row(
                 GlanceModifier.fillMaxSize().padding(top = 10.dp, bottom = 10.dp, end = (PAD_DP - 4f).dp),
                 horizontalAlignment = Alignment.End,
