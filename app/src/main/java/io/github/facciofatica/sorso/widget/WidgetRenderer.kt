@@ -70,8 +70,11 @@ object WidgetRenderer {
             Role.Wave -> c(l.waveBack) to c(d.waveBack)
             Role.Water -> c(l.water) to c(d.water)
             Role.Dot, Role.Accent -> c(l.accent) to c(d.accent)
-            Role.DotOnWater -> role.day to c(d.accent)
-            Role.Tile -> role.day to c(androidx.compose.ui.graphics.lerp(d.background, androidx.compose.ui.graphics.Color.White, 0.04f))
+            Role.DotOnWater -> role.day to (if (d.contentTwoTone) c(d.background) else c(d.accent))
+            Role.Tile -> c(l.tile) to c(androidx.compose.ui.graphics.lerp(d.background, androidx.compose.ui.graphics.Color.White, 0.04f))
+            // Ink at night has light water: what sits on it turns dark.
+            Role.OnWater -> role.day to (if (d.contentTwoTone) c(d.background) else role.night)
+            Role.MutedOnWater -> role.day to (if (d.contentTwoTone) (c(d.background) and 0x00FFFFFF or 0xD9000000.toInt()) else role.night)
             Role.TileHi -> role.day to c(d.accent)
             Role.TileHiText -> role.day to c(d.background)
             Role.StrataA -> c(l.strataA) to c(d.strataA)

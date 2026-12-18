@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 
 import android.graphics.Bitmap
@@ -208,6 +210,31 @@ class HomeScreenshotTest {
         compose.mainClock.advanceTimeBy(1200)
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(File("build/screenshots").apply { mkdirs() }, "home_forest_light.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Every palette, light and dark, with drinks on the tiles: home_palette_<name>_<light|dark>.png. */
+    @Test fun allPalettes() {
+        compose.mainClock.autoAdvance = false
+        var current by androidx.compose.runtime.mutableStateOf(io.github.facciofatica.sorso.data.ColorTheme.Classic to false)
+        compose.setContent {
+            SorsoTheme(dark = current.second, colors = current.first) {
+                HomeScreen(
+                    state = HomeState(LocalDate.of(2026, 12, 18), 1250, 2000, loaded = true),
+                    onAdd = { _, _, _ -> }, onUndo = {}, streakDays = 12,
+                    drinks = supporterSettings.formatDrinks, supporter = true, sips = sampleSips,
+                )
+            }
+        }
+        io.github.facciofatica.sorso.data.ColorTheme.entries.forEach { c ->
+            listOf(false, true).forEach { dark ->
+                current = c to dark
+                compose.mainClock.advanceTimeBy(4000)
+                compose.waitForIdle()
+                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+                val name = "home_palette_${c.name.lowercase()}_${if (dark) "dark" else "light"}.png"
+                File(File("build/screenshots").apply { mkdirs() }, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
     }
 
     @Test fun homeCoralLight() {

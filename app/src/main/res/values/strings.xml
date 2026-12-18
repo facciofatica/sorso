@@ -134,6 +134,12 @@
     <string name="colors_classic">Classico</string>
     <string name="colors_coral">Corallo</string>
     <string name="colors_forest">Bosco</string>
+    <string name="colors_lavender">Lavanda</string>
+    <string name="colors_mint">Menta</string>
+    <string name="colors_apricot">Albicocca</string>
+    <string name="colors_blueberry">Mirtillo</string>
+    <string name="colors_raspberry">Lampone</string>
+    <string name="colors_ink">Inchiostro</string>
     <string name="icon_title">Icona dell\'app</string>
     <string name="section_more">Altro</string>
     <string name="other_apps">Altre app e sito</string>
@@ -176,4 +182,5 @@
     <string name="icon_classic">Notte</string>
     <string name="icon_paper">Carta</string>
     <string name="icon_lime">Lime</string>
+    <string name="icon_match">Abbinata</string>
 </resources>

@@ -14,14 +14,28 @@ import kotlinx.coroutines.flow.map
 enum class ThemeMode { Auto, Light, Dark }
 
 /** Colour pairs (a light and a dark theme each). Classic is free; the others come with Sostenitore. */
-enum class ColorTheme { Classic, Coral, Forest }
+enum class ColorTheme { Classic, Coral, Forest, Lavender, Mint, Apricot, Blueberry, Raspberry, Ink }
 
 /** Launcher icons, switched with activity aliases. Classic is free. */
 enum class AppIcon(val alias: String) {
     Classic(".IconClassic"),
     Paper(".IconPaper"),
     Lime(".IconLime"),
+    /** Follows the colour palette: one alias per palette. */
+    Match(""),
 }
+
+/** The alias to enable for an icon choice. Classic palette's matching icon is the classic icon. */
+fun launcherAlias(icon: AppIcon, colors: ColorTheme): String = when {
+    icon != AppIcon.Match -> icon.alias
+    colors == ColorTheme.Classic -> AppIcon.Classic.alias
+    else -> ".IconTheme" + colors.name
+}
+
+/** Every launcher alias in the manifest. */
+val LAUNCHER_ALIASES: List<String> =
+    AppIcon.entries.filter { it != AppIcon.Match }.map { it.alias } +
+        ColorTheme.entries.filter { it != ColorTheme.Classic }.map { ".IconTheme" + it.name }
 
 /** How often reminders come. Every 2 hours is free; the others come with Sostenitore. */
 val REMINDER_INTERVALS = listOf(60, 90, 120, 180)

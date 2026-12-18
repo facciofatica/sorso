@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -95,33 +96,55 @@ private fun colorName(c: ColorTheme) = when (c) {
     ColorTheme.Classic -> R.string.colors_classic
     ColorTheme.Coral -> R.string.colors_coral
     ColorTheme.Forest -> R.string.colors_forest
+    ColorTheme.Lavender -> R.string.colors_lavender
+    ColorTheme.Mint -> R.string.colors_mint
+    ColorTheme.Apricot -> R.string.colors_apricot
+    ColorTheme.Blueberry -> R.string.colors_blueberry
+    ColorTheme.Raspberry -> R.string.colors_raspberry
+    ColorTheme.Ink -> R.string.colors_ink
 }
 
-/** Three colour pairs: each swatch shows the water of the light and the dark theme. */
+/** Nine colour pairs in a grid of three: each tile is a tiny glass, light half and dark half. */
 @Composable
 fun ColorPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, onSelect: (ColorTheme) -> Unit) {
-    PickerRow(stringResource(R.string.colors_title), settings.supporter, palette) {
-        ColorTheme.entries.forEach { c ->
-            val on = c == settings.effectiveColors
-            val name = stringResource(colorName(c))
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(if (on) 2.dp else 1.dp, if (on) palette.page else palette.line, RoundedCornerShape(16.dp))
-                    .clickable(role = Role.RadioButton) { if (settings.supporter || c == ColorTheme.Classic) onSelect(c) else onLocked() }
-                    .semantics { contentDescription = name }
-                    .padding(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Box(Modifier.size(22.dp).clip(CircleShape).background(paletteFor(c, false).water))
-                    Box(Modifier.size(22.dp).clip(CircleShape).background(paletteFor(c, true).water))
+    PickerHeader(stringResource(R.string.colors_title), settings.supporter, palette)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ColorTheme.entries.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { c ->
+                    val on = c == settings.effectiveColors
+                    val name = stringResource(colorName(c))
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(if (on) 2.dp else 1.dp, if (on) palette.page else palette.line, RoundedCornerShape(16.dp))
+                            .clickable(role = Role.RadioButton) { if (settings.supporter || c == ColorTheme.Classic) onSelect(c) else onLocked() }
+                            .semantics { contentDescription = name }
+                            .padding(8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp))) {
+                            GlassHalf(paletteFor(c, false), Modifier.weight(1f))
+                            GlassHalf(paletteFor(c, true), Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        BasicText(name, style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = palette.page))
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
-                BasicText(name, style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = palette.page))
             }
         }
+    }
+}
+
+/** Half a glass: background on top, wave and water below, accent dot. */
+@Composable
+private fun GlassHalf(p: SorsoPalette, modifier: Modifier) {
+    Column(modifier.fillMaxHeight().background(p.background)) {
+        Box(Modifier.fillMaxWidth().weight(0.42f), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(if (p.isDark) p.accent else p.water))
+        }
+        Box(Modifier.fillMaxWidth().height(4.dp).background(p.waveBack))
+        Box(Modifier.fillMaxWidth().weight(0.58f).background(p.water))
     }
 }
 
@@ -135,6 +158,7 @@ fun IconPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, 
                 AppIcon.Classic -> R.drawable.ic_launcher_background to R.drawable.ic_launcher_foreground
                 AppIcon.Paper -> R.drawable.ic_launcher_paper_background to R.drawable.ic_launcher_paper_foreground
                 AppIcon.Lime -> R.drawable.ic_launcher_lime_background to R.drawable.ic_launcher_lime_foreground
+                AppIcon.Match -> matchIcon(settings.effectiveColors)
             }
             val name = stringResource(
                 R.string.icon_name,
@@ -143,6 +167,7 @@ fun IconPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, 
                         AppIcon.Classic -> R.string.icon_classic
                         AppIcon.Paper -> R.string.icon_paper
                         AppIcon.Lime -> R.string.icon_lime
+                        AppIcon.Match -> R.string.icon_match
                     },
                 ),
             )
@@ -164,6 +189,28 @@ fun IconPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, 
             }
         }
     }
+}
+
+/** The two layers of the icon that matches a palette. */
+private fun matchIcon(c: ColorTheme): Pair<Int, Int> = when (c) {
+    ColorTheme.Classic -> R.drawable.ic_launcher_background to R.drawable.ic_launcher_foreground
+    ColorTheme.Coral -> R.drawable.ic_launcher_t_coral_background to R.drawable.ic_launcher_t_coral_foreground
+    ColorTheme.Forest -> R.drawable.ic_launcher_t_forest_background to R.drawable.ic_launcher_t_forest_foreground
+    ColorTheme.Lavender -> R.drawable.ic_launcher_t_lavender_background to R.drawable.ic_launcher_t_lavender_foreground
+    ColorTheme.Mint -> R.drawable.ic_launcher_t_mint_background to R.drawable.ic_launcher_t_mint_foreground
+    ColorTheme.Apricot -> R.drawable.ic_launcher_t_apricot_background to R.drawable.ic_launcher_t_apricot_foreground
+    ColorTheme.Blueberry -> R.drawable.ic_launcher_t_blueberry_background to R.drawable.ic_launcher_t_blueberry_foreground
+    ColorTheme.Raspberry -> R.drawable.ic_launcher_t_raspberry_background to R.drawable.ic_launcher_t_raspberry_foreground
+    ColorTheme.Ink -> R.drawable.ic_launcher_t_ink_background to R.drawable.ic_launcher_t_ink_foreground
+}
+
+@Composable
+private fun PickerHeader(title: String, supporter: Boolean, palette: SorsoPalette) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicText(title, Modifier.weight(1f), style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = palette.page))
+        if (!supporter) SupporterBadge(palette)
+    }
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable

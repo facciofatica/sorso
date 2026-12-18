@@ -1,5 +1,7 @@
 package io.github.facciofatica.sorso.ui.home
 
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.requireLayoutCoordinates
 import android.os.Build
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
@@ -494,23 +496,23 @@ fun HomeScreen(
 @Composable
 private fun Header(palette: SorsoPalette, tone: ContentTone, streakDays: Int, onOpenStreak: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(44.dp).then(if (palette.contentTwoTone) Modifier else Modifier.contentBlend(palette, tone)),
+        Modifier.fillMaxWidth().height(44.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Coloured themes: the wordmark keeps its coloured dot, like on the other pages.
-        if (palette.contentTwoTone) {
-            // Like the rest of the text: ink (and the coloured dot) above the water, paper below.
-            val style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = (-0.03).em, color = Color.White)
-            Row {
-                BasicText("sorso", Modifier.contentBlend(palette, tone), style = style)
-                BasicText(".", Modifier.contentBlend(palette, tone, above = palette.accent), style = style)
-            }
-        } else {
-            io.github.facciofatica.sorso.ui.common.Wordmark(palette.content, palette.accentDot)
+        // Same modifiers for every palette (see contentBlend). Two-tone: ink and the coloured dot above
+        // the water, paper below; otherwise plain white with the accent dot.
+        val style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = (-0.03).em, color = palette.content)
+        Row {
+            BasicText("sorso", Modifier.contentBlend(palette, tone), style = style)
+            BasicText(
+                ".",
+                Modifier.contentBlend(palette, tone, above = palette.accent),
+                style = style.copy(color = if (palette.contentTwoTone || palette.contentUsesDifference) palette.content else palette.accentDot),
+            )
         }
         Row(
-            Modifier.then(if (palette.contentTwoTone) Modifier.contentBlend(palette, tone) else Modifier),
+            Modifier.contentBlend(palette, tone),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val settingsLabel = stringResource(R.string.open_settings)
@@ -731,22 +733,45 @@ private fun Modifier.contentBlend(
     tone: ContentTone,
     above: Color = palette.page,
     below: Color = palette.background,
-): Modifier = when {
-    palette.contentUsesDifference -> graphicsLayer { blendMode = BlendMode.Difference }
-    !palette.contentTwoTone -> this
-    else -> composed {
-        var origin by remember { mutableStateOf(Offset.Zero) }
-        this
-            .onGloballyPositioned { origin = it.positionInRoot() }
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                val local = origin - tone.origin
-                drawRect(above, blendMode = BlendMode.SrcIn)
-                translate(-local.x, -local.y) {
-                    drawPath(tone.water(), below, blendMode = BlendMode.SrcIn)
-                }
-            }
+): Modifier {
+    // One shape of modifier chain for every palette: swapping layers in and out while the screen is
+    // open (dark to light, or a new palette) left the text blank.
+    val difference = palette.contentUsesDifference
+    val twoTone = palette.contentTwoTone && !difference
+    return this
+        .graphicsLayer {
+            blendMode = if (difference) BlendMode.Difference else BlendMode.SrcOver
+            compositingStrategy = if (twoTone) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
+        .then(TwoToneElement(tone, above, below, twoTone))
+}
+
+/**
+ * Reads its own position while drawing, so it is right from the first frame, also when the palette
+ * changes while the screen is open (a remembered position started at zero and painted all text paper).
+ */
+private data class TwoToneElement(val tone: ContentTone, val above: Color, val below: Color, val on: Boolean) :
+    androidx.compose.ui.node.ModifierNodeElement<TwoToneNode>() {
+    override fun create() = TwoToneNode(tone, above, below, on)
+    override fun update(node: TwoToneNode) {
+        node.tone = tone
+        node.above = above
+        node.below = below
+        node.on = on
+        node.invalidateDraw()
+    }
+}
+
+private class TwoToneNode(var tone: ContentTone, var above: Color, var below: Color, var on: Boolean) :
+    Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+    override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
+        drawContent()
+        if (!on) return
+        val local = requireLayoutCoordinates().positionInRoot() - tone.origin
+        drawRect(above, blendMode = BlendMode.SrcIn)
+        translate(-local.x, -local.y) {
+            drawPath(tone.water(), below, blendMode = BlendMode.SrcIn)
+        }
     }
 }
 

@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         // A new launcher icon is applied only once the app is in the background (see HomeViewModel).
         val app = application as SorsoApp
         kotlinx.coroutines.runBlocking {
-            io.github.facciofatica.sorso.supporter.AppIcons.apply(app, app.settings.current().effectiveIcon)
+            app.settings.current().let { s -> io.github.facciofatica.sorso.supporter.AppIcons.apply(app, s.effectiveIcon, s.effectiveColors) }
         }
     }
 

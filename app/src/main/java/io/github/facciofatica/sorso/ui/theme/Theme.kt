@@ -212,10 +212,82 @@ val NotteMuschio = NotteTurchese.copy(
     strataB = Color(0xFF2E7D4F),
 )
 
+/** A light theme from the paper one: only the water family changes. */
+private fun paper(water: Long, wave: Long, reached: Long, strata: Long) = CartaCobalto.copy(
+    water = Color(water),
+    waveBack = Color(wave),
+    drop = Color(water),
+    accentDot = Color(water),
+    accent = Color(water),
+    streak = Color(water),
+    reachedDay = Color(reached),
+    strataA = Color(strata),
+    strataB = Color(reached),
+)
+
+/** A dark theme from the night one: own background, water and accent; the sheets are a lift of the background. */
+private fun night(background: Long, water: Long, wave: Long, drop: Long, accent: Long, sheet: Long, strata: Long) = NotteTurchese.copy(
+    background = Color(background),
+    water = Color(water),
+    waveBack = Color(wave),
+    drop = Color(drop),
+    accentDot = Color(accent),
+    tile = Color(background).copy(alpha = 0.42f),
+    tileHighlight = Color(accent),
+    tileHighlightContent = Color(background),
+    toast = Color(background),
+    toastAction = Color(accent),
+    toastActionContent = Color(background),
+    sheet = Color(sheet),
+    accent = Color(accent),
+    accentContent = Color(background),
+    streak = Color(accent),
+    streakContent = Color(background),
+    reachedDay = Color(water),
+    strataA = Color(strata),
+    strataB = Color(water),
+)
+
+val CartaLavanda = paper(0xFF6A4FE0, 0xFFA796F2, 0xFFD3CBF8, 0xFFBDB0F5)
+val NotteIndaco = night(0xFF110E1F, 0xFF5B45C9, 0xFF43339A, 0xFFC4B8FF, 0xFFFF9ED2, 0xFF1E1A33, 0xFF6852D6)
+
+val CartaMenta = paper(0xFF0F9C83, 0xFF6FD3BE, 0xFFB7E6DB, 0xFF9BDCCD)
+val NottePetrolio = night(0xFF08171A, 0xFF0F7F70, 0xFF0B5F55, 0xFF7FE8D4, 0xFFFFE26B, 0xFF12272B, 0xFF128F7E)
+
+val CartaAlbicocca = paper(0xFFE8761A, 0xFFF6B572, 0xFFF8D7B5, 0xFFF5C597)
+val NotteCaramello = night(0xFF1A1006, 0xFFB0601A, 0xFF844712, 0xFFFFC18A, 0xFFFFF1C9, 0xFF2B1D10, 0xFFC06C20)
+
+val CartaMirtillo = paper(0xFF2A2F8F, 0xFF6970C9, 0xFFC2C5EC, 0xFFA9ADE3)
+val NotteMirtillo = night(0xFF0A0B1E, 0xFF2C34A8, 0xFF20267E, 0xFF9CA3FF, 0xFF7CF0FF, 0xFF171935, 0xFF343DBA)
+
+val CartaLampone = paper(0xFFD93A6E, 0xFFEE8DAE, 0xFFF5C3D3, 0xFFF1A9C1)
+val NotteVino = night(0xFF1A0A12, 0xFFA8335C, 0xFF7E2645, 0xFFFF9EBF, 0xFFB8FFDE, 0xFF2D1520, 0xFFB93D68)
+
+/** Black water on paper. The paper tiles would vanish on black, so plain tiles get a lighter grey. */
+val CartaInchiostro = paper(0xFF1B1B1B, 0xFF6B6B6B, 0xFFCFCBC2, 0xFFB9B5AC).copy(
+    tile = Color(0xFF3A3A3A),
+)
+
+/** The reverse: light water at night. Text over it turns ink, like the light themes. */
+val NotteInchiostro = night(0xFF0E0E0E, 0xFFE9E6DF, 0xFFA8A49C, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF1C1C1C, 0xFFD6D2CA).copy(
+    contentTwoTone = true,
+    tileHighlightBorder = Color(0xFF0E0E0E),
+    reachedDay = Color(0xFFE9E6DF),
+    reachedDayContent = Color(0xFF0E0E0E),
+    strataB = Color(0xFFBDB9B1),
+    strataA = Color(0xFFD6D2CA),
+)
+
 fun paletteFor(colors: ColorTheme, dark: Boolean): SorsoPalette = when (colors) {
     ColorTheme.Classic -> if (dark) NotteTurchese else CartaCobalto
     ColorTheme.Coral -> if (dark) NotteAmbra else CartaCorallo
     ColorTheme.Forest -> if (dark) NotteMuschio else CartaBosco
+    ColorTheme.Lavender -> if (dark) NotteIndaco else CartaLavanda
+    ColorTheme.Mint -> if (dark) NottePetrolio else CartaMenta
+    ColorTheme.Apricot -> if (dark) NotteCaramello else CartaAlbicocca
+    ColorTheme.Blueberry -> if (dark) NotteMirtillo else CartaMirtillo
+    ColorTheme.Raspberry -> if (dark) NotteVino else CartaLampone
+    ColorTheme.Ink -> if (dark) NotteInchiostro else CartaInchiostro
 }
 
 @OptIn(ExperimentalTextApi::class)

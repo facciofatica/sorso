@@ -133,6 +133,12 @@
     <string name="colors_classic">Classic</string>
     <string name="colors_coral">Coral</string>
     <string name="colors_forest">Forest</string>
+    <string name="colors_lavender">Lavender</string>
+    <string name="colors_mint">Mint</string>
+    <string name="colors_apricot">Apricot</string>
+    <string name="colors_blueberry">Blueberry</string>
+    <string name="colors_raspberry">Raspberry</string>
+    <string name="colors_ink">Ink</string>
     <string name="icon_title">App icon</string>
     <string name="section_more">More</string>
     <string name="other_apps">More apps and website</string>
@@ -175,4 +181,5 @@
     <string name="icon_classic">Night</string>
     <string name="icon_paper">Paper</string>
     <string name="icon_lime">Lime</string>
+    <string name="icon_match">Matching</string>
 </resources>
