@@ -500,7 +500,12 @@ private fun Header(palette: SorsoPalette, tone: ContentTone, streakDays: Int, on
     ) {
         // Coloured themes: the wordmark keeps its coloured dot, like on the other pages.
         if (palette.contentTwoTone) {
-            io.github.facciofatica.sorso.ui.common.Wordmark(palette.page, palette.accent)
+            // Like the rest of the text: ink (and the coloured dot) above the water, paper below.
+            val style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = (-0.03).em, color = Color.White)
+            Row {
+                BasicText("sorso", Modifier.contentBlend(palette, tone), style = style)
+                BasicText(".", Modifier.contentBlend(palette, tone, above = palette.accent), style = style)
+            }
         } else {
             io.github.facciofatica.sorso.ui.common.Wordmark(palette.content, palette.accentDot)
         }
@@ -721,7 +726,12 @@ private fun waterPath(width: Float, surface: Float, amp: Float, wavelength: Floa
  * Light theme text reads on both paper and water. Classic: white drawn in "difference" (the approved look).
  * Other colours: difference would give odd hues, so the white text is recoloured, ink above the water, paper below.
  */
-private fun Modifier.contentBlend(palette: SorsoPalette, tone: ContentTone): Modifier = when {
+private fun Modifier.contentBlend(
+    palette: SorsoPalette,
+    tone: ContentTone,
+    above: Color = palette.page,
+    below: Color = palette.background,
+): Modifier = when {
     palette.contentUsesDifference -> graphicsLayer { blendMode = BlendMode.Difference }
     !palette.contentTwoTone -> this
     else -> composed {
@@ -732,9 +742,9 @@ private fun Modifier.contentBlend(palette: SorsoPalette, tone: ContentTone): Mod
             .drawWithContent {
                 drawContent()
                 val local = origin - tone.origin
-                drawRect(palette.page, blendMode = BlendMode.SrcIn)
+                drawRect(above, blendMode = BlendMode.SrcIn)
                 translate(-local.x, -local.y) {
-                    drawPath(tone.water(), palette.background, blendMode = BlendMode.SrcIn)
+                    drawPath(tone.water(), below, blendMode = BlendMode.SrcIn)
                 }
             }
     }

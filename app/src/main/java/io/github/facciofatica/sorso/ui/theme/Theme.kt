@@ -67,9 +67,10 @@ val CartaCobalto = SorsoPalette(
     waveBack = Color(0xFF6F83F2),
     drop = Color(0xFF2340E8),
     content = Color.White,
-    contentUsesDifference = true,
-    // Drawn in "difference": over the paper this comes out as the cobalt dot of the other pages.
-    accentDot = Color(0xFFCEAC00),
+    // White text recoloured by hand: ink above the water, paper below (user's choice, 18 dec).
+    contentUsesDifference = false,
+    contentTwoTone = true,
+    accentDot = Color(0xFF2340E8),
     tile = Color(0xFF111111),
     tileContent = Color(0xFFF1ECE2),
     tileBorder = Color.Transparent,
@@ -143,8 +144,6 @@ val NotteTurchese = SorsoPalette(
 // Sostenitore colour pairs: same structure, other water. Light themes keep the paper.
 
 val CartaCorallo = CartaCobalto.copy(
-    contentUsesDifference = false,
-    contentTwoTone = true,
     water = Color(0xFFE0492F),
     waveBack = Color(0xFFF08A73),
     drop = Color(0xFFE0492F),
@@ -180,8 +179,6 @@ val NotteAmbra = NotteTurchese.copy(
 )
 
 val CartaBosco = CartaCobalto.copy(
-    contentUsesDifference = false,
-    contentTwoTone = true,
     water = Color(0xFF1E7A4C),
     waveBack = Color(0xFF64A886),
     drop = Color(0xFF1E7A4C),
