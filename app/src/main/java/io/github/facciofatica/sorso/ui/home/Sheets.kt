@@ -1,6 +1,12 @@
 package io.github.facciofatica.sorso.ui.home
 
 import android.view.HapticFeedbackConstants
+import io.github.facciofatica.sorso.data.Drink
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -75,7 +81,7 @@ private val QuickAmounts = listOf(100, 200, 330, 750)
 /** Shared frame of both sheets: white (or night) card, handle, title row. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SorsoSheet(
+internal fun SorsoSheet(
     palette: SorsoPalette,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
@@ -114,7 +120,7 @@ private fun SorsoSheet(
     }
 }
 
-private fun title(palette: SorsoPalette) = TextStyle(
+internal fun title(palette: SorsoPalette) = TextStyle(
     fontFamily = Bricolage,
     fontWeight = FontWeight.ExtraBold,
     fontSize = 22.sp,
@@ -126,12 +132,16 @@ fun OtherAmountSheet(
     palette: SorsoPalette,
     initialMl: Int,
     onDismiss: () -> Unit,
-    onAdd: (Int) -> Unit,
+    onAdd: (Int, Drink) -> Unit,
     title: String = stringResource(R.string.other_amount),
     buttonLabel: @Composable (Int) -> String = { stringResource(R.string.add_ml, it) },
     showQuickAmounts: Boolean = true,
+    /** Sostenitore: choose what you drank, not only how much. */
+    showDrinks: Boolean = false,
+    initialDrink: Drink = Drink.Water,
 ) {
     var value by remember { mutableFloatStateOf(initialMl.toFloat()) }
+    var drink by remember { mutableStateOf(initialDrink) }
     val ml = (value / STEP_ML).roundToInt() * STEP_ML
     SorsoSheet(palette, onDismiss) { close ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -158,6 +168,10 @@ fun OtherAmountSheet(
                 Modifier.padding(bottom = 8.dp),
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = palette.sheetContent),
             )
+        }
+        if (showDrinks) {
+            Spacer(Modifier.height(18.dp))
+            DrinkPicker(palette, drink) { drink = it }
         }
         Spacer(Modifier.height(22.dp))
         Ruler(value = value, onValueChange = { value = it }, palette = palette)
@@ -198,7 +212,7 @@ fun OtherAmountSheet(
                 .clip(RoundedCornerShape(30.dp))
                 .background(palette.accent)
                 .clickable(role = Role.Button) {
-                    onAdd(ml)
+                    onAdd(ml, drink)
                     close()
                 },
             contentAlignment = Alignment.Center,
@@ -313,6 +327,89 @@ fun TodaySipsSheet(
     }
 }
 
+/** One choice among a few, saved at once. */
+@Composable
+fun ChoiceSheet(
+    palette: SorsoPalette,
+    title: String,
+    options: List<Pair<Int, String>>,
+    selected: Int,
+    onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit,
+) {
+    SorsoSheet(palette, onDismiss) { close ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(title, Modifier.weight(1f), style = title(palette))
+            CloseButton(palette, close)
+        }
+        Spacer(Modifier.height(16.dp))
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(if (on) palette.accent else Color.Transparent)
+                    .border(1.5.dp, if (on) Color.Transparent else palette.sheetLine, RoundedCornerShape(26.dp))
+                    .clickable(role = Role.RadioButton) {
+                        onSelect(value)
+                        close()
+                    }
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    label,
+                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (on) palette.accentContent else palette.sheetContent),
+                )
+            }
+        }
+    }
+}
+
+/** Name of a drink, for lists and pickers. */
+@Composable
+fun drinkName(drink: Drink): String = stringResource(
+    when (drink) {
+        Drink.Water -> R.string.drink_water
+        Drink.Tea -> R.string.drink_tea
+        Drink.Coffee -> R.string.drink_coffee
+        Drink.Milk -> R.string.drink_milk
+        Drink.Juice -> R.string.drink_juice
+    },
+)
+
+@Composable
+fun DrinkPicker(palette: SorsoPalette, selected: Drink, onSelect: (Drink) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Drink.entries.forEach { d ->
+            val on = d == selected
+            Row(
+                Modifier
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (on) palette.accent else Color.Transparent)
+                    .border(1.5.dp, if (on) Color.Transparent else palette.sheetLine, RoundedCornerShape(20.dp))
+                    .clickable(role = Role.RadioButton) { onSelect(d) }
+                    .padding(start = 10.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(SorsoIcons.forDrink(d, 250), if (on) palette.accentContent else palette.sheetContent, Modifier.size(17.dp, 18.dp))
+                Spacer(Modifier.size(6.dp))
+                BasicText(
+                    drinkName(d),
+                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (on) palette.accentContent else palette.sheetContent),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip) -> Unit) {
     val deleteLabel = stringResource(R.string.delete_sip, sip.ml, time)
@@ -326,7 +423,7 @@ private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip
                 Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(palette.sheetChip),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(SorsoIcons.forMl(sip.ml), palette.sheetContent, Modifier.size(20.dp, 22.dp))
+                Icon(SorsoIcons.forDrink(Drink.of(sip.drink), sip.ml), palette.sheetContent, Modifier.size(20.dp, 22.dp))
             }
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
@@ -334,7 +431,11 @@ private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip
                     stringResource(R.string.ml_value, sip.ml),
                     style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = palette.sheetContent),
                 )
-                BasicText(time, style = TextStyle(fontFamily = Bricolage, fontSize = 13.sp, color = palette.sheetMuted))
+                val drink = Drink.of(sip.drink)
+                BasicText(
+                    if (drink == Drink.Water) time else "$time · ${drinkName(drink)}",
+                    style = TextStyle(fontFamily = Bricolage, fontSize = 13.sp, color = palette.sheetMuted),
+                )
             }
             Box(
                 Modifier
@@ -497,7 +598,7 @@ private fun StepButton(symbol: String, label: String, enabled: Boolean, fg: Colo
 }
 
 @Composable
-private fun CloseButton(palette: SorsoPalette, onClick: () -> Unit) {
+internal fun CloseButton(palette: SorsoPalette, onClick: () -> Unit) {
     val label = stringResource(R.string.close)
     Box(
         Modifier
@@ -513,6 +614,6 @@ private fun CloseButton(palette: SorsoPalette, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Icon(image: ImageVector, tint: Color, modifier: Modifier) {
+internal fun Icon(image: ImageVector, tint: Color, modifier: Modifier) {
     Image(image, contentDescription = null, colorFilter = ColorFilter.tint(tint), modifier = modifier)
 }

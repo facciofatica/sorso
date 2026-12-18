@@ -77,7 +77,7 @@ private fun Picture(
             .fillMaxSize()
             .appWidgetBackground()
             .cornerRadius(RADIUS_DP.dp)
-            .background(provider(paper.day, paper.night, data.theme))
+            .background(WidgetRenderer.colorsOf(paper, data.colors).let { (day, night) -> provider(day, night, data.theme) })
             .clickable(actionStartActivity<MainActivity>())
             .semantics { contentDescription = description },
     ) {
@@ -90,7 +90,7 @@ private fun Picture(
                         provider = ImageProvider(layers.masks.getValue(role)),
                         contentDescription = null,
                         contentScale = ContentScale.FillBounds,
-                        colorFilter = ColorFilter.tint(provider(role.day, role.night, data.theme)),
+                        colorFilter = ColorFilter.tint(WidgetRenderer.colorsOf(role, data.colors).let { (day, night) -> provider(day, night, data.theme) }),
                         modifier = GlanceModifier.fillMaxSize(),
                     )
                 }
@@ -101,11 +101,11 @@ private fun Picture(
 }
 
 @Composable
-private fun TapArea(ml: Int, modifier: GlanceModifier) {
+private fun TapArea(ml: Int, drink: io.github.facciofatica.sorso.data.Drink, modifier: GlanceModifier) {
     val context = LocalContext.current
     Box(
         modifier
-            .clickable(actionRunCallback<AddWaterAction>(AddWaterAction.params(ml)))
+            .clickable(actionRunCallback<AddWaterAction>(AddWaterAction.params(ml, drink)))
             .semantics { contentDescription = context.getString(R.string.add_ml, ml) },
     ) {}
 }
@@ -134,7 +134,7 @@ class LevelWidget : LiveWidget() {
         val text = context.getString(R.string.widget_of_goal, groupThousands(data.goal, context.locale()))
         Picture(data, "${groupThousands(data.total, context.locale())} $text", { c, d, w, h -> WidgetRenderer.level(c, d, w, h, c.locale()) }) {
             Box(GlanceModifier.fillMaxSize().padding(PAD_DP.dp), contentAlignment = Alignment.BottomEnd) {
-                TapArea(data.formats[1], GlanceModifier.size(ADD_W_DP.dp, ADD_H_DP.dp).cornerRadius(16.dp))
+                TapArea(data.formats[1], data.drinks[1], GlanceModifier.size(ADD_W_DP.dp, ADD_H_DP.dp).cornerRadius(16.dp))
             }
         }
     }
@@ -154,7 +154,7 @@ class BarWidget : LiveWidget() {
             ) {
                 data.formats.forEachIndexed { i, ml ->
                     if (i > 0) Spacer(GlanceModifier.width(TILE_GAP_DP.dp))
-                    TapArea(ml, GlanceModifier.width(TILE_W_DP.dp).fillMaxHeight().cornerRadius(18.dp))
+                    TapArea(ml, data.drinks[i], GlanceModifier.width(TILE_W_DP.dp).fillMaxHeight().cornerRadius(18.dp))
                 }
             }
         }
@@ -169,6 +169,19 @@ class StreakWidget : LiveWidget() {
         val text = context.resources.getQuantityString(R.plurals.widget_days_in_a_row, data.streak, data.streak)
         Picture(data, text, WidgetRenderer::streak) {}
     }
+}
+
+/** Wide, two rows (Sostenitore): the week in columns. */
+class WeekWidget : LiveWidget() {
+    @Composable
+    override fun Content(data: WidgetData) {
+        val context = LocalContext.current
+        Picture(data, context.getString(R.string.widget_week_name), { c, d, w, h -> WidgetRenderer.week(c, d, w, h, c.locale()) }) {}
+    }
+}
+
+class WeekWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = WeekWidget()
 }
 
 class LevelWidgetReceiver : GlanceAppWidgetReceiver() {

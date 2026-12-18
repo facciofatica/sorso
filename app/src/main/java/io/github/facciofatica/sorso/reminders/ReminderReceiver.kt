@@ -38,7 +38,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID)
                         val settings = app.settings.current()
                         val now = System.currentTimeMillis()
-                        app.repository.add(settings.mainFormat, now, DayClock(settings.dayEndHour).dayOf(now))
+                        app.repository.add(settings.mainFormat, now, DayClock(settings.dayEndHour).dayOf(now), settings.mainDrink)
                         SorsoWidgets.refresh(app)
                     }
                     ACTION_LATER -> {
@@ -62,11 +62,11 @@ class ReminderReceiver : BroadcastReceiver() {
         val goal = app.repository.goalFor(day).first()
         if (total >= goal) return
         val last = app.repository.lastSipAt()
-        if (settings.skipIfRecent && last != null && System.currentTimeMillis() - last < RECENT_MILLIS) return
-        notify(app, total, goal, settings.mainFormat)
+        if (settings.skipIfRecent && last != null && System.currentTimeMillis() - last < settings.reminderEvery * 30_000L) return
+        notify(app, total, goal, settings.mainFormat, settings.reminderEvery)
     }
 
-    private fun notify(context: Context, total: Int, goal: Int, mainFormat: Int) {
+    private fun notify(context: Context, total: Int, goal: Int, mainFormat: Int, everyMinutes: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -92,7 +92,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setProgress(goal, total.coerceAtMost(goal), false)
             .setOnlyAlertOnce(true)
             // A reminder that nobody saw is stale by the next one.
-            .setTimeoutAfter(ReminderScheduler.INTERVAL_HOURS * 3_600_000L)
+            .setTimeoutAfter(everyMinutes * 60_000L)
             .addAction(0, context.getString(R.string.added, mainFormat), action(context, ACTION_ADD))
             .addAction(0, context.getString(R.string.reminder_later), action(context, ACTION_LATER))
             .build()
@@ -131,7 +131,6 @@ class ReminderReceiver : BroadcastReceiver() {
         private const val CHANNEL_ID = "gentle_reminders"
         private const val OLD_CHANNEL_ID = "reminders"
         private const val NOTIFICATION_ID = 1
-        private const val RECENT_MILLIS = 60 * 60_000L
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     }
 }

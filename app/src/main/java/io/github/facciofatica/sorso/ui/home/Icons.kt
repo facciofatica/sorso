@@ -71,6 +71,20 @@ object SorsoIcons {
     }.build()
 
     /** Icon that best matches a quantity. */
+    // Sostenitore drinks.
+    val Tea = line("Tea", "M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z", "M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5", "M10.5 3v6", "M9 5h3")
+    val Coffee = line("Coffee", "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z", "M16 10h1.5a2.5 2.5 0 0 1 0 5H15.5", "M3 21h16", "M9 3.5c-.8 1 .8 1.8 0 3", "M12.5 3.5c-.8 1 .8 1.8 0 3")
+    val Milk = line("Milk", "M8 2h8v3l2 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V9l2-4z", "M6 9h12", "M8 5h8")
+    val Juice = line("Juice", "M6 6h12l-1.4 16H7.4z", "M6.4 11h11.2", "M13 6l3-4.5h3")
+
+    fun forDrink(drink: io.github.facciofatica.sorso.data.Drink, ml: Int): ImageVector = when (drink) {
+        io.github.facciofatica.sorso.data.Drink.Water -> forMl(ml)
+        io.github.facciofatica.sorso.data.Drink.Tea -> Tea
+        io.github.facciofatica.sorso.data.Drink.Coffee -> Coffee
+        io.github.facciofatica.sorso.data.Drink.Milk -> Milk
+        io.github.facciofatica.sorso.data.Drink.Juice -> Juice
+    }
+
     fun forMl(ml: Int): ImageVector = when {
         ml <= 150 -> GlassSmall
         ml <= 330 -> Glass

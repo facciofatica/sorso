@@ -17,6 +17,7 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
+import androidx.compose.ui.graphics.toArgb
 
 /**
  * Home screen widgets can't use the app's font or draw waves. So each widget is drawn here, once per
@@ -24,6 +25,7 @@ import kotlin.math.sin
  * its day/night colour. The launcher then switches light/dark by itself, without redrawing.
  * Geometry is in dp and must match the tap areas in Widgets.kt.
  */
+
 object WidgetRenderer {
 
     const val RADIUS_DP = 24f
@@ -55,6 +57,28 @@ object WidgetRenderer {
         StrataA(0xFFA9B5F4.toInt(), 0xFF0C9488.toInt()),
         StrataB(0xFFB9C3F7.toInt(), 0xFF0A857B.toInt()),
         Seam(0x99F1ECE2.toInt(), 0x9906141B.toInt()),
+    }
+
+    /** Light and dark colour of a role in a colour pair. Classic keeps the hand-tuned values above. */
+    fun colorsOf(role: Role, theme: io.github.facciofatica.sorso.data.ColorTheme): Pair<Int, Int> {
+        if (theme == io.github.facciofatica.sorso.data.ColorTheme.Classic) return role.day to role.night
+        val l = io.github.facciofatica.sorso.ui.theme.paletteFor(theme, dark = false)
+        val d = io.github.facciofatica.sorso.ui.theme.paletteFor(theme, dark = true)
+        fun c(x: androidx.compose.ui.graphics.Color) = x.toArgb()
+        return when (role) {
+            Role.Paper -> c(l.background) to c(d.background)
+            Role.Wave -> c(l.waveBack) to c(d.waveBack)
+            Role.Water -> c(l.water) to c(d.water)
+            Role.Dot, Role.Accent -> c(l.accent) to c(d.accent)
+            Role.DotOnWater -> role.day to c(d.accent)
+            Role.Tile -> role.day to c(androidx.compose.ui.graphics.lerp(d.background, androidx.compose.ui.graphics.Color.White, 0.04f))
+            Role.TileHi -> role.day to c(d.accent)
+            Role.TileHiText -> role.day to c(d.background)
+            Role.StrataA -> c(l.strataA) to c(d.strataA)
+            Role.StrataB -> c(l.strataB) to c(d.strataB)
+            Role.Seam -> (c(l.background) and 0x00FFFFFF or 0x99000000.toInt()) to (c(d.background) and 0x00FFFFFF or 0x99000000.toInt())
+            else -> role.day to role.night
+        }
     }
 
     /** One white mask per role, in drawing order (bottom first). */
@@ -305,17 +329,69 @@ object WidgetRenderer {
             }
         }
 
+    /**
+     * Wide, two rows (Sostenitore): the last seven days as columns against each day's goal.
+     * Without Sostenitore it says where to unlock it.
+     */
+    fun week(context: Context, data: WidgetData, widthDp: Float, heightDp: Float, locale: Locale): Layers =
+        render(widthDp, heightDp, context.resources.displayMetrics.density) { w, h, d ->
+            val pen = Pen(context, d)
+            val pad = PAD_DP * d
+            wordmark(pen, pad, pad + 13f * d, 15f, null)
+            if (!data.supporter) {
+                val lines = context.getString(R.string.widget_week_locked).split("\n")
+                val paint = pen.text(14f, 600)
+                lines.forEachIndexed { i, line ->
+                    text(line, pad, h - pad - (lines.size - 1 - i) * 19f * d, paint, if (i == 0) Role.Ink else Role.Muted)
+                }
+                return@render
+            }
+            val counted = data.weekTotals.dropLast(1).filter { it > 0 }
+            if (counted.isNotEmpty()) {
+                val avg = context.getString(R.string.widget_week_average, groupThousands(counted.sum() / counted.size, locale))
+                val p = pen.text(12f, 600)
+                text(avg, w - pad - p.measureText(avg), pad + 12f * d, p, Role.Muted)
+            }
+            val top = pad + 30f * d
+            val labelH = 16f * d
+            val bottom = h - pad - labelH
+            val cols = data.weekTotals.size
+            val gap = 8f * d
+            val colW = (w - 2 * pad - (cols - 1) * gap) / cols
+            val r = min(colW / 2, 10f * d)
+            val scale = maxOf(data.weekTotals.maxOrNull() ?: 0, data.weekGoals.maxOrNull() ?: 1).coerceAtLeast(1)
+            val today = java.time.LocalDate.now()
+            val dayLetter = java.time.format.DateTimeFormatter.ofPattern("EEEEE", locale)
+            for (i in 0 until cols) {
+                val left = pad + i * (colW + gap)
+                val track = RectF(left, top, left + colW, bottom)
+                if (on(Role.Faint)) canvas.drawRoundRect(RectF(track).apply { inset(0.75f * d, 0.75f * d) }, r, r, pen.stroke(1.5f))
+                val total = data.weekTotals[i]
+                if (total > 0) {
+                    val hBar = (track.height() * total / scale).coerceAtLeast(2 * r)
+                    val role = if (total >= data.weekGoals[i]) Role.Accent else Role.Wave
+                    if (on(role)) canvas.drawRoundRect(RectF(left, bottom - hBar, left + colW, bottom), r, r, pen.fill())
+                }
+                val goalY = bottom - track.height() * data.weekGoals[i] / scale
+                if (on(Role.Ink)) canvas.drawRect(left - 2f * d, goalY - 0.75f * d, left + colW + 2f * d, goalY + 0.75f * d, pen.fill())
+                val letter = today.minusDays((cols - 1 - i).toLong()).format(dayLetter).uppercase(locale)
+                val lp = pen.text(11f, if (i == cols - 1) 800 else 500)
+                text(letter, left + (colW - lp.measureText(letter)) / 2, h - pad, lp, if (i == cols - 1) Role.Ink else Role.Muted)
+            }
+        }
+
     /** Flattens the layers with one theme's colours: for previews and tests. */
-    fun flatten(layers: Layers, dark: Boolean): Bitmap {
+    fun flatten(layers: Layers, dark: Boolean, theme: io.github.facciofatica.sorso.data.ColorTheme = io.github.facciofatica.sorso.data.ColorTheme.Classic): Bitmap {
         val any = layers.masks.values.first()
         val out = Bitmap.createBitmap(any.width, any.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val scale = any.width / 170f
-        val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (dark) Role.Paper.night else Role.Paper.day }
+        fun colorOf(role: Role) = colorsOf(role, theme).let { if (dark) it.second else it.first }
+        val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colorOf(Role.Paper) }
         canvas.drawRoundRect(RectF(0f, 0f, any.width.toFloat(), any.height.toFloat()), RADIUS_DP * scale, RADIUS_DP * scale, paper)
         layers.order.forEach { role ->
             val paint = Paint().apply {
-                colorFilter = PorterDuffColorFilter(if (dark) role.night else role.day, PorterDuff.Mode.SRC_IN)
+                colorFilter = PorterDuffColorFilter(colorOf(role), PorterDuff.Mode.SRC_IN)
             }
             canvas.drawBitmap(layers.masks.getValue(role), 0f, 0f, paint)
         }

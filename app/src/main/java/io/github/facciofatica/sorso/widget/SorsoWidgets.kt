@@ -23,6 +23,13 @@ data class WidgetData(
     val week: List<Boolean>,
     val formats: List<Int>,
     val theme: io.github.facciofatica.sorso.data.ThemeMode = io.github.facciofatica.sorso.data.ThemeMode.Auto,
+    val colors: io.github.facciofatica.sorso.data.ColorTheme = io.github.facciofatica.sorso.data.ColorTheme.Classic,
+    val drinks: List<io.github.facciofatica.sorso.data.Drink> = List(3) { io.github.facciofatica.sorso.data.Drink.Water },
+    /** Totals of the last seven days, oldest first (weekly widget). */
+    val weekTotals: List<Int> = List(7) { 0 },
+    /** Goals of the last seven days, oldest first. */
+    val weekGoals: List<Int> = List(7) { 2000 },
+    val supporter: Boolean = false,
 ) {
     val fraction: Float get() = if (goal <= 0) 0f else (total.toFloat() / goal).coerceIn(0f, 1f)
 
@@ -48,6 +55,11 @@ data class WidgetData(
                             week = (today - 6..today).map { stats.result(it).achieved },
                             formats = settings.formats,
                             theme = settings.theme,
+                            colors = settings.effectiveColors,
+                            drinks = settings.drinks,
+                            weekTotals = (today - 6..today).map { stats.result(it).total },
+                            weekGoals = (today - 6..today).map { stats.result(it).goal },
+                            supporter = settings.supporter,
                         )
                     }
                 }
@@ -65,6 +77,7 @@ object SorsoWidgets {
             LevelWidget().updateAll(context)
             BarWidget().updateAll(context)
             StreakWidget().updateAll(context)
+            WeekWidget().updateAll(context)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
         }
@@ -74,15 +87,17 @@ object SorsoWidgets {
 class AddWaterAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val ml = parameters[ML] ?: return
+        val drink = io.github.facciofatica.sorso.data.Drink.of(parameters[DRINK])
         val app = context.applicationContext as SorsoApp
         val settings = app.settings.current()
         val now = System.currentTimeMillis()
-        app.repository.add(ml, now, DayClock(settings.dayEndHour).dayOf(now))
+        app.repository.add(ml, now, DayClock(settings.dayEndHour).dayOf(now), drink)
         SorsoWidgets.refresh(context)
     }
 
     companion object {
         val ML = ActionParameters.Key<Int>("ml")
-        fun params(ml: Int) = actionParametersOf(ML to ml)
+        val DRINK = ActionParameters.Key<String>("drink")
+        fun params(ml: Int, drink: io.github.facciofatica.sorso.data.Drink) = actionParametersOf(ML to ml, DRINK to drink.key)
     }
 }

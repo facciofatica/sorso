@@ -1,0 +1,168 @@
+package io.github.facciofatica.sorso.ui.settings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import io.github.facciofatica.sorso.R
+import io.github.facciofatica.sorso.data.AppIcon
+import io.github.facciofatica.sorso.data.ColorTheme
+import io.github.facciofatica.sorso.data.Settings
+import io.github.facciofatica.sorso.ui.theme.Bricolage
+import io.github.facciofatica.sorso.ui.theme.SorsoPalette
+import io.github.facciofatica.sorso.ui.theme.paletteFor
+
+/** "every 2 hours", "every hour and a half"… */
+@Composable
+fun intervalLabel(minutes: Int): String = when (minutes) {
+    90 -> stringResource(R.string.every_90)
+    else -> pluralStringResource(R.plurals.every_hours, minutes / 60, minutes / 60)
+}
+
+/** Small pill on things that come with Sostenitore. */
+@Composable
+fun SupporterBadge(palette: SorsoPalette) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.5.dp, palette.accent, RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        BasicText(
+            stringResource(R.string.supporter_badge),
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.04.em, color = palette.accent),
+        )
+    }
+}
+
+/** Top of the settings: what Sostenitore is, or a thank-you once bought. */
+@Composable
+fun SupporterCard(supporter: Boolean, palette: SorsoPalette, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .padding(top = 18.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (supporter) palette.card else palette.accent)
+            .border(1.dp, if (supporter) palette.line else Color.Transparent, RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+    ) {
+        val fg = if (supporter) palette.page else palette.accentContent
+        BasicText(
+            stringResource(if (supporter) R.string.supporter_card_thanks else R.string.supporter_card_title),
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = fg),
+        )
+        Spacer(Modifier.height(4.dp))
+        BasicText(
+            stringResource(if (supporter) R.string.supporter_card_thanks_body else R.string.supporter_card_body),
+            style = TextStyle(fontFamily = Bricolage, fontSize = 14.sp, lineHeight = 1.4.em, color = fg.copy(alpha = 0.85f)),
+        )
+    }
+}
+
+private fun colorName(c: ColorTheme) = when (c) {
+    ColorTheme.Classic -> R.string.colors_classic
+    ColorTheme.Coral -> R.string.colors_coral
+    ColorTheme.Forest -> R.string.colors_forest
+}
+
+/** Three colour pairs: each swatch shows the water of the light and the dark theme. */
+@Composable
+fun ColorPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, onSelect: (ColorTheme) -> Unit) {
+    PickerRow(stringResource(R.string.colors_title), settings.supporter, palette) {
+        ColorTheme.entries.forEach { c ->
+            val on = c == settings.effectiveColors
+            val name = stringResource(colorName(c))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(if (on) 2.dp else 1.dp, if (on) palette.page else palette.line, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.RadioButton) { if (settings.supporter || c == ColorTheme.Classic) onSelect(c) else onLocked() }
+                    .semantics { contentDescription = name }
+                    .padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(paletteFor(c, false).water))
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(paletteFor(c, true).water))
+                }
+                Spacer(Modifier.height(6.dp))
+                BasicText(name, style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = palette.page))
+            }
+        }
+    }
+}
+
+@Composable
+fun IconPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, onSelect: (AppIcon) -> Unit) {
+    PickerRow(stringResource(R.string.icon_title), settings.supporter, palette) {
+        AppIcon.entries.forEach { icon ->
+            val on = icon == settings.effectiveIcon
+            // Compose cannot draw adaptive icons: background and foreground layers, cropped like a launcher.
+            val (bg, fg) = when (icon) {
+                AppIcon.Classic -> R.drawable.ic_launcher_background to R.drawable.ic_launcher_foreground
+                AppIcon.Paper -> R.drawable.ic_launcher_paper_background to R.drawable.ic_launcher_paper_foreground
+                AppIcon.Lime -> R.drawable.ic_launcher_lime_background to R.drawable.ic_launcher_lime_foreground
+            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(if (on) 2.dp else 1.dp, if (on) palette.page else palette.line, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.RadioButton) { if (settings.supporter || icon == AppIcon.Classic) onSelect(icon) else onLocked() }
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))) {
+                    // The 108-unit canvas drawn at 72dp and centred: the 48dp box shows the inner 72 units, like a launcher mask.
+                    Image(painterResource(bg), null, Modifier.requiredSize(72.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                    Image(painterResource(fg), null, Modifier.requiredSize(72.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerRow(title: String, supporter: Boolean, palette: SorsoPalette, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(title, Modifier.weight(1f), style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = palette.page))
+            if (!supporter) SupporterBadge(palette)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}

@@ -66,6 +66,9 @@ import io.github.facciofatica.sorso.R
 import io.github.facciofatica.sorso.data.Settings
 import io.github.facciofatica.sorso.data.ThemeMode
 import io.github.facciofatica.sorso.ui.common.BackHeader
+import io.github.facciofatica.sorso.ui.home.ChoiceSheet
+import io.github.facciofatica.sorso.ui.home.drinkName
+import io.github.facciofatica.sorso.ui.home.SorsoIcons
 import io.github.facciofatica.sorso.ui.common.HomeSide
 import io.github.facciofatica.sorso.ui.home.OtherAmountSheet
 import io.github.facciofatica.sorso.ui.home.StepperSheet
@@ -81,6 +84,7 @@ private sealed interface Editing {
     data class Format(val index: Int) : Editing
     data object Window : Editing
     data object DayEnd : Editing
+    data object Interval : Editing
 }
 
 @Composable
@@ -92,6 +96,7 @@ fun SettingsScreen(
     onSetGoal: (Int) -> Unit,
     onExport: (android.net.Uri, (Boolean) -> Unit) -> Unit,
     onImport: (android.net.Uri, (Boolean) -> Unit) -> Unit,
+    onOpenSupporter: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val context = LocalContext.current
@@ -147,6 +152,8 @@ fun SettingsScreen(
             style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, letterSpacing = (-0.03).em, color = palette.page),
         )
 
+        SupporterCard(settings.supporter, palette, onOpenSupporter)
+
         Section(stringResource(R.string.section_goal), palette)
         ValueRow(stringResource(R.string.every_day), "${groupThousands(goalMl, locale)} ml", palette) { editing = Editing.Goal }
 
@@ -162,14 +169,21 @@ fun SettingsScreen(
                         .clickable(role = Role.Button) { editing = Editing.Format(i) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(
-                        stringResource(R.string.ml_value, ml),
-                        style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = palette.page),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val drink = settings.drinks[i]
+                        if (drink != io.github.facciofatica.sorso.data.Drink.Water) {
+                            Image(SorsoIcons.forDrink(drink, ml), contentDescription = drinkName(drink), colorFilter = ColorFilter.tint(palette.page), modifier = Modifier.size(15.dp, 16.dp))
+                            Spacer(Modifier.width(5.dp))
+                        }
+                        BasicText(
+                            stringResource(R.string.ml_value, ml),
+                            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = palette.page),
+                        )
+                    }
                 }
             }
         }
-        Note(stringResource(R.string.quick_add_note), palette)
+        Note(stringResource(if (settings.supporter) R.string.quick_add_note_supporter else R.string.quick_add_note), palette)
 
         Section(stringResource(R.string.section_reminders), palette)
         SwitchRow(stringResource(R.string.remind_me), settings.remindersOn, palette, onChange = { setReminders(it) })
@@ -179,16 +193,27 @@ fun SettingsScreen(
             palette,
             enabled = settings.remindersOn,
         ) { editing = Editing.Window }
+        ValueRow(
+            stringResource(R.string.reminder_every),
+            intervalLabel(settings.reminderEvery),
+            palette,
+            enabled = settings.remindersOn,
+            locked = !settings.supporter,
+        ) { if (settings.supporter) editing = Editing.Interval else onOpenSupporter() }
         SwitchRow(stringResource(R.string.skip_if_recent), settings.skipIfRecent, palette, enabled = settings.remindersOn) { on ->
             onUpdate { it.copy(skipIfRecent = on) }
         }
-        Note(stringResource(R.string.reminders_hint), palette)
+        Note(stringResource(R.string.reminders_hint_every, intervalLabel(settings.reminderEvery)), palette)
 
         Section(stringResource(R.string.section_day), palette)
         ValueRow(stringResource(R.string.day_closes), "${settings.dayEndHour}:00", palette) { editing = Editing.DayEnd }
 
         Section(stringResource(R.string.section_look), palette)
         ThemeSelector(settings.theme, palette) { mode -> onUpdate { it.copy(theme = mode) } }
+        Spacer(Modifier.height(14.dp))
+        ColorPicker(settings, palette, onLocked = onOpenSupporter) { c -> onUpdate { it.copy(colors = c) } }
+        Spacer(Modifier.height(14.dp))
+        IconPicker(settings, palette, onLocked = onOpenSupporter) { i -> onUpdate { it.copy(icon = i) } }
 
         Section(stringResource(R.string.section_data), palette)
         ValueRow(stringResource(R.string.export_data), "", palette) {
@@ -196,6 +221,13 @@ fun SettingsScreen(
         }
         ValueRow(stringResource(R.string.import_data), "", palette) {
             importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+        }
+
+        Section(stringResource(R.string.section_more), palette)
+        ValueRow(stringResource(R.string.other_apps), "", palette) {
+            runCatching {
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(io.github.facciofatica.sorso.BuildConfig.SITE_URL)))
+            }
         }
 
         Spacer(Modifier.height(28.dp))
@@ -230,7 +262,16 @@ fun SettingsScreen(
             palette = palette,
             initialMl = settings.formats[e.index],
             onDismiss = { editing = null },
-            onAdd = { ml -> onUpdate { s -> s.copy(formats = s.formats.toMutableList().also { it[e.index] = ml }) } },
+            showDrinks = settings.supporter,
+            initialDrink = settings.drinks[e.index],
+            onAdd = { ml, drink ->
+                onUpdate { s ->
+                    s.copy(
+                        formats = s.formats.toMutableList().also { it[e.index] = ml },
+                        formatDrinks = s.formatDrinks.toMutableList().also { it[e.index] = drink },
+                    )
+                }
+            },
             title = stringResource(R.string.format_title),
             buttonLabel = { stringResource(R.string.save) },
             showQuickAmounts = false,
@@ -238,7 +279,7 @@ fun SettingsScreen(
         Editing.Window -> StepperSheet(
             palette = palette,
             title = stringResource(R.string.section_reminders),
-            note = stringResource(R.string.reminders_hint),
+            note = stringResource(R.string.reminders_hint_every, intervalLabel(settings.reminderEvery)),
             steppers = listOf(
                 StepperSpec(
                     value = settings.reminderFrom, step = 1, min = 5, max = 13,
@@ -269,6 +310,14 @@ fun SettingsScreen(
             ),
             onDismiss = { editing = null },
             onSave = { v -> onUpdate { it.copy(dayEndHour = v[0]) } },
+        )
+        Editing.Interval -> ChoiceSheet(
+            palette = palette,
+            title = stringResource(R.string.reminder_every),
+            options = io.github.facciofatica.sorso.data.REMINDER_INTERVALS.map { it to intervalLabel(it) },
+            selected = settings.reminderEveryMin,
+            onDismiss = { editing = null },
+            onSelect = { v -> onUpdate { it.copy(reminderEveryMin = v) } },
         )
         null -> Unit
     }
@@ -325,7 +374,7 @@ private fun RowFrame(palette: SorsoPalette, modifier: Modifier, content: @Compos
 }
 
 @Composable
-private fun ValueRow(label: String, value: String, palette: SorsoPalette, enabled: Boolean = true, onClick: () -> Unit) {
+private fun ValueRow(label: String, value: String, palette: SorsoPalette, enabled: Boolean = true, locked: Boolean = false, onClick: () -> Unit) {
     RowFrame(
         palette,
         Modifier
@@ -338,7 +387,10 @@ private fun ValueRow(label: String, value: String, palette: SorsoPalette, enable
             Modifier.weight(1f),
             style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = palette.page.copy(alpha = alpha)),
         )
-        if (value.isNotEmpty()) {
+        if (locked) {
+            SupporterBadge(palette)
+            Spacer(Modifier.width(8.dp))
+        } else if (value.isNotEmpty()) {
             BasicText(value, style = TextStyle(fontFamily = Bricolage, fontSize = 15.sp, color = palette.muted.copy(alpha = palette.muted.alpha * alpha)))
             Spacer(Modifier.width(8.dp))
         }

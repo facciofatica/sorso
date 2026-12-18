@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import io.github.facciofatica.sorso.R
+import io.github.facciofatica.sorso.data.ColorTheme
 
 /** Colours of one theme. Names follow the role in the design, not the hue. */
 @Immutable
@@ -137,6 +138,83 @@ val NotteTurchese = SorsoPalette(
     tankBorder = Color(0x38FFFFFF),
 )
 
+// Sostenitore colour pairs: same structure, other water. Light themes keep the paper.
+
+val CartaCorallo = CartaCobalto.copy(
+    water = Color(0xFFE0492F),
+    waveBack = Color(0xFFF08A73),
+    drop = Color(0xFFE0492F),
+    // Difference over the paper gives the coral dot.
+    accentDot = Color(0xFF11A3B3),
+    accent = Color(0xFFE0492F),
+    streak = Color(0xFFE0492F),
+    reachedDay = Color(0xFFF6C2B6),
+    strataA = Color(0xFFF2A897),
+    strataB = Color(0xFFF6C2B6),
+)
+
+val NotteAmbra = NotteTurchese.copy(
+    background = Color(0xFF170D10),
+    water = Color(0xFFB4412D),
+    waveBack = Color(0xFF8A2F22),
+    drop = Color(0xFFFF9C85),
+    accentDot = Color(0xFFFFC94D),
+    tile = Color(0x6B170D10),
+    tileHighlight = Color(0xFFFFC94D),
+    tileHighlightContent = Color(0xFF170D10),
+    toast = Color(0xFF170D10),
+    toastAction = Color(0xFFFFC94D),
+    toastActionContent = Color(0xFF170D10),
+    sheet = Color(0xFF2A171B),
+    accent = Color(0xFFFFC94D),
+    accentContent = Color(0xFF170D10),
+    streak = Color(0xFFFFC94D),
+    streakContent = Color(0xFF170D10),
+    reachedDay = Color(0xFFB4412D),
+    strataA = Color(0xFFC54E38),
+    strataB = Color(0xFFB4412D),
+)
+
+val CartaBosco = CartaCobalto.copy(
+    water = Color(0xFF1E7A4C),
+    waveBack = Color(0xFF64A886),
+    drop = Color(0xFF1E7A4C),
+    accentDot = Color(0xFFD37296),
+    accent = Color(0xFF1E7A4C),
+    streak = Color(0xFF1E7A4C),
+    reachedDay = Color(0xFFB4D8C4),
+    strataA = Color(0xFF9CCBB2),
+    strataB = Color(0xFFB4D8C4),
+)
+
+val NotteMuschio = NotteTurchese.copy(
+    background = Color(0xFF0A1410),
+    water = Color(0xFF2E7D4F),
+    waveBack = Color(0xFF1E5D39),
+    drop = Color(0xFF8FE3B0),
+    accentDot = Color(0xFFF2C14E),
+    tile = Color(0x6B0A1410),
+    tileHighlight = Color(0xFFF2C14E),
+    tileHighlightContent = Color(0xFF0A1410),
+    toast = Color(0xFF0A1410),
+    toastAction = Color(0xFFF2C14E),
+    toastActionContent = Color(0xFF0A1410),
+    sheet = Color(0xFF13251C),
+    accent = Color(0xFFF2C14E),
+    accentContent = Color(0xFF0A1410),
+    streak = Color(0xFFF2C14E),
+    streakContent = Color(0xFF0A1410),
+    reachedDay = Color(0xFF2E7D4F),
+    strataA = Color(0xFF358D5A),
+    strataB = Color(0xFF2E7D4F),
+)
+
+fun paletteFor(colors: ColorTheme, dark: Boolean): SorsoPalette = when (colors) {
+    ColorTheme.Classic -> if (dark) NotteTurchese else CartaCobalto
+    ColorTheme.Coral -> if (dark) NotteAmbra else CartaCorallo
+    ColorTheme.Forest -> if (dark) NotteMuschio else CartaBosco
+}
+
 @OptIn(ExperimentalTextApi::class)
 private fun bricolage(weight: Int, opsz: Float) = Font(
     resId = R.font.bricolage_grotesque,
@@ -162,6 +240,6 @@ val BricolageDisplay = FontFamily(bricolage(800, 96f))
 val LocalPalette = staticCompositionLocalOf { CartaCobalto }
 
 @Composable
-fun SorsoTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalPalette provides if (dark) NotteTurchese else CartaCobalto, content = content)
+fun SorsoTheme(dark: Boolean = isSystemInDarkTheme(), colors: ColorTheme = ColorTheme.Classic, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPalette provides paletteFor(colors, dark), content = content)
 }

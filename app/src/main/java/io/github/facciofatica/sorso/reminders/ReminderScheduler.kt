@@ -9,22 +9,21 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Gentle reminders: one every [INTERVAL_HOURS] hours inside the chosen window.
+ * Gentle reminders: one every 2 hours (Sostenitore: 1, 1½ or 3 hours) inside the chosen window.
  * Inexact alarms only, so no extra permission is needed.
  */
 object ReminderScheduler {
-    const val INTERVAL_HOURS = 2
     const val SNOOZE_MINUTES = 30L
     private const val REQUEST = 1
 
-    /** First reminder strictly after [now]: from, from+2h, … up to the end of the window, else tomorrow. */
-    fun nextSlot(now: LocalDateTime, from: Int, to: Int): LocalDateTime {
+    /** First reminder strictly after [now]: from, from+every, … up to the end of the window, else tomorrow. */
+    fun nextSlot(now: LocalDateTime, from: Int, to: Int, everyMinutes: Int = 120): LocalDateTime {
         val today = now.toLocalDate()
-        var hour = from
-        while (hour <= to) {
-            val slot = today.atTime(hour, 0)
+        var minute = from * 60
+        while (minute <= to * 60) {
+            val slot = today.atTime(minute / 60, minute % 60)
             if (slot.isAfter(now)) return slot
-            hour += INTERVAL_HOURS
+            minute += everyMinutes
         }
         return today.plusDays(1).atTime(from, 0)
     }
@@ -32,7 +31,7 @@ object ReminderScheduler {
     fun reschedule(context: Context, settings: Settings) {
         cancel(context)
         if (!settings.remindersOn) return
-        val at = nextSlot(LocalDateTime.now(), settings.reminderFrom, settings.reminderTo)
+        val at = nextSlot(LocalDateTime.now(), settings.reminderFrom, settings.reminderTo, settings.reminderEvery)
         setAlarm(context, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
     }
 

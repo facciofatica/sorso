@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -40,6 +41,12 @@ import kotlinx.coroutines.launch
 enum class Screen { Settings, Home, Streak }
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        // Price, and any purchase made or refunded while the app was closed.
+        (application as SorsoApp).supporter.refresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -62,7 +69,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose { }
             }
-            SorsoTheme(dark = dark) {
+            SorsoTheme(dark = dark, colors = settings?.effectiveColors ?: io.github.facciofatica.sorso.data.ColorTheme.Classic) {
                 val current = settings
                 Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
                     when {
@@ -97,6 +104,22 @@ private fun Screens(vm: HomeViewModel) {
         snapshotFlow { pager.settledPage }.collect { if (it == Screen.Home.ordinal) visit++ }
     }
     BackHandler(enabled = pager.currentPage != Screen.Home.ordinal) { go(Screen.Home) }
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as SorsoApp
+    val activity = androidx.activity.compose.LocalActivity.current
+    val appSettings by vm.settings.collectAsStateWithLifecycle()
+    val isSupporter = appSettings?.supporter == true
+    var showSupporter by remember { mutableStateOf(false) }
+    if (showSupporter) {
+        val offer by app.supporter.offer.collectAsStateWithLifecycle()
+        io.github.facciofatica.sorso.ui.supporter.SupporterSheet(
+            palette = LocalPalette.current,
+            supporter = isSupporter,
+            offer = offer,
+            onBuy = { activity?.let { app.supporter.buy(it) } },
+            onPreview = { app.supporter.setPreview(it) },
+            onDismiss = { showSupporter = false },
+        )
+    }
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize(),
@@ -110,7 +133,13 @@ private fun Screens(vm: HomeViewModel) {
             )
             Screen.Streak -> key(visit) {
                 val stats by vm.streak.collectAsStateWithLifecycle()
-                StreakScreen(stats, reduceMotion) { go(Screen.Home) }
+                StreakScreen(
+                    stats = stats,
+                    reduceMotion = reduceMotion,
+                    onBack = { go(Screen.Home) },
+                    supporter = isSupporter,
+                    onOpenSupporter = { showSupporter = true },
+                )
             }
             Screen.Settings -> key(visit) {
                 val settings by vm.settings.collectAsStateWithLifecycle()
@@ -124,6 +153,7 @@ private fun Screens(vm: HomeViewModel) {
                         onSetGoal = vm::setGoal,
                         onExport = vm::export,
                         onImport = vm::import,
+                        onOpenSupporter = { showSupporter = true },
                     )
                 }
             }

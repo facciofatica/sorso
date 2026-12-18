@@ -11,6 +11,8 @@ data class Sip(
     val atMillis: Long,
     val day: Long,
     val ml: Int,
+    /** A [Drink] key; older rows are water. */
+    @androidx.room.ColumnInfo(defaultValue = "water") val drink: String = Drink.Water.key,
 )
 
 /** The daily goal valid from [fromDay] on. Keeping the history lets the streak use the goal of each day. */

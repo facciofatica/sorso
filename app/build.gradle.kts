@@ -16,8 +16,13 @@ android {
         applicationId = "io.github.facciofatica.sorso"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        // Test copies (not installed from Play) cannot buy Sostenitore; this lets them switch it on to try it.
+        // Set to false before the first upload to Google Play.
+        buildConfigField("boolean", "SUPPORTER_PREVIEW", "true")
+        // The developer's website with all the apps. Placeholder until the site is online.
+        buildConfigField("String", "SITE_URL", "\"https://facciofatica.github.io\"")
     }
 
     buildTypes {
@@ -38,6 +43,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -73,6 +79,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.billing)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

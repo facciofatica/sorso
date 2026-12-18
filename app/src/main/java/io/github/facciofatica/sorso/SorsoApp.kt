@@ -15,6 +15,9 @@ class SorsoApp : Application() {
         WaterRepository(SorsoDatabase.open(this).dao())
     }
     val settings: SettingsStore by lazy { SettingsStore(this) }
+    val supporter: io.github.facciofatica.sorso.supporter.Supporter by lazy {
+        io.github.facciofatica.sorso.supporter.Supporter(this, settings)
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

@@ -91,10 +91,10 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Adds a drink and hands back its id, so the toast can undo exactly this one. */
-    fun add(ml: Int, onAdded: (Long) -> Unit) {
+    fun add(ml: Int, drink: io.github.facciofatica.sorso.data.Drink, onAdded: (Long) -> Unit) {
         val now = System.currentTimeMillis()
         viewModelScope.launch {
-            onAdded(repository.add(ml, now, clock.dayOf(now)))
+            onAdded(repository.add(ml, now, clock.dayOf(now), drink))
             SorsoWidgets.refresh(app)
         }
     }
@@ -123,9 +123,12 @@ class HomeViewModel(
 
     fun updateSettings(transform: (Settings) -> Settings) {
         viewModelScope.launch {
+            val before = store.current().effectiveIcon
             store.update(transform)
-            ReminderScheduler.reschedule(app, store.current())
+            val now = store.current()
+            ReminderScheduler.reschedule(app, now)
             SorsoWidgets.refresh(app)
+            if (now.effectiveIcon != before) io.github.facciofatica.sorso.supporter.AppIcons.apply(app, now.effectiveIcon)
         }
     }
 

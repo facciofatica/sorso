@@ -33,6 +33,11 @@ class WidgetScreenshotTest {
                 save("widget_level_${label}_$tag", WidgetRenderer.flatten(WidgetRenderer.level(context, data, 170f, 170f, it), dark))
                 save("widget_bar_${label}_$tag", WidgetRenderer.flatten(WidgetRenderer.bar(context, data, 350f, 90f, it), dark))
             }
+            val wk = WidgetData(1250, 2000, 12, week, listOf(150, 250, 500), supporter = true, weekTotals = listOf(2100, 1800, 2250, 900, 2000, 2400, 1250))
+            save("widget_week_$tag", WidgetRenderer.flatten(WidgetRenderer.week(context, wk, 350f, 180f, it), dark))
+            save("widget_week_coral_$tag", WidgetRenderer.flatten(WidgetRenderer.week(context, wk, 350f, 180f, it), dark, io.github.facciofatica.sorso.data.ColorTheme.Coral))
+            save("widget_week_locked_$tag", WidgetRenderer.flatten(WidgetRenderer.week(context, wk.copy(supporter = false), 350f, 180f, it), dark))
+            save("widget_level_forest_$tag", WidgetRenderer.flatten(WidgetRenderer.level(context, wk, 170f, 170f, it), dark, io.github.facciofatica.sorso.data.ColorTheme.Forest))
             save("widget_streak_$tag", WidgetRenderer.flatten(WidgetRenderer.streak(context, WidgetData(1050, 2250, 12, week, listOf(150, 250, 500)), 170f, 170f), dark))
         }
     }
@@ -51,6 +56,8 @@ class WidgetScreenshotTest {
             out("widget_preview_level", WidgetRenderer.flatten(WidgetRenderer.level(context, data, 170f, 170f, it), dark))
             out("widget_preview_bar", WidgetRenderer.flatten(WidgetRenderer.bar(context, data, 350f, 90f, it), dark))
             out("widget_preview_streak", WidgetRenderer.flatten(WidgetRenderer.streak(context, data, 170f, 170f), dark))
+            val weekData = data.copy(supporter = true, weekTotals = listOf(2100, 1800, 2250, 900, 2000, 2400, 1250), weekGoals = List(7) { 2000 })
+            out("widget_preview_week", WidgetRenderer.flatten(WidgetRenderer.week(context, weekData, 350f, 180f, it), dark))
         }
     }
 }

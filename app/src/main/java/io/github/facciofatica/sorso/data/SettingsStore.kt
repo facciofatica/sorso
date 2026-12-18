@@ -13,6 +13,19 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { Auto, Light, Dark }
 
+/** Colour pairs (a light and a dark theme each). Classic is free; the others come with Sostenitore. */
+enum class ColorTheme { Classic, Coral, Forest }
+
+/** Launcher icons, switched with activity aliases. Classic is free. */
+enum class AppIcon(val alias: String) {
+    Classic(".IconClassic"),
+    Paper(".IconPaper"),
+    Lime(".IconLime"),
+}
+
+/** How often reminders come. Every 2 hours is free; the others come with Sostenitore. */
+val REMINDER_INTERVALS = listOf(60, 90, 120, 180)
+
 data class Settings(
     val onboarded: Boolean = false,
     val dayEndHour: Int = DayClock.DEFAULT_DAY_END_HOUR,
@@ -23,8 +36,22 @@ data class Settings(
     val reminderFrom: Int = 9,
     val reminderTo: Int = 21,
     val skipIfRecent: Boolean = true,
+    /** What each of the three tiles adds. */
+    val formatDrinks: List<Drink> = listOf(Drink.Water, Drink.Water, Drink.Water),
+    val colors: ColorTheme = ColorTheme.Classic,
+    val icon: AppIcon = AppIcon.Classic,
+    val reminderEveryMin: Int = 120,
+    /** Sostenitore bought: a copy of what Google Play says, so the app works offline and starts fast. */
+    val supporter: Boolean = false,
 ) {
     val mainFormat: Int get() = formats[1]
+    val mainDrink: Drink get() = drinks[1]
+
+    /** The choices that need Sostenitore fall back to the free ones without it (for example after a refund). */
+    val drinks: List<Drink> get() = if (supporter) formatDrinks else listOf(Drink.Water, Drink.Water, Drink.Water)
+    val effectiveColors: ColorTheme get() = if (supporter) colors else ColorTheme.Classic
+    val effectiveIcon: AppIcon get() = if (supporter) icon else AppIcon.Classic
+    val reminderEvery: Int get() = if (supporter) reminderEveryMin else 120
 }
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -41,6 +68,11 @@ class SettingsStore(private val context: Context) {
         val reminderFrom = intPreferencesKey("reminder_from")
         val reminderTo = intPreferencesKey("reminder_to")
         val skipIfRecent = booleanPreferencesKey("skip_if_recent")
+        val drinks = listOf(stringPreferencesKey("drink_0"), stringPreferencesKey("drink_1"), stringPreferencesKey("drink_2"))
+        val colors = stringPreferencesKey("colors")
+        val icon = stringPreferencesKey("icon")
+        val reminderEvery = intPreferencesKey("reminder_every")
+        val supporter = booleanPreferencesKey("supporter")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { it.toSettings() }
@@ -62,6 +94,11 @@ class SettingsStore(private val context: Context) {
             reminderFrom = this[Keys.reminderFrom] ?: d.reminderFrom,
             reminderTo = this[Keys.reminderTo] ?: d.reminderTo,
             skipIfRecent = this[Keys.skipIfRecent] ?: d.skipIfRecent,
+            formatDrinks = Keys.drinks.map { Drink.of(this[it]) },
+            colors = this[Keys.colors]?.let { runCatching { ColorTheme.valueOf(it) }.getOrNull() } ?: d.colors,
+            icon = this[Keys.icon]?.let { runCatching { AppIcon.valueOf(it) }.getOrNull() } ?: d.icon,
+            reminderEveryMin = this[Keys.reminderEvery]?.takeIf { it in REMINDER_INTERVALS } ?: d.reminderEveryMin,
+            supporter = this[Keys.supporter] ?: d.supporter,
         )
     }
 
@@ -78,6 +115,11 @@ class SettingsStore(private val context: Context) {
             prefs[Keys.reminderFrom] = s.reminderFrom
             prefs[Keys.reminderTo] = s.reminderTo
             prefs[Keys.skipIfRecent] = s.skipIfRecent
+            Keys.drinks.forEachIndexed { i, key -> prefs[key] = s.formatDrinks[i].key }
+            prefs[Keys.colors] = s.colors.name
+            prefs[Keys.icon] = s.icon.name
+            prefs[Keys.reminderEvery] = s.reminderEveryMin
+            prefs[Keys.supporter] = s.supporter
         }
     }
 }

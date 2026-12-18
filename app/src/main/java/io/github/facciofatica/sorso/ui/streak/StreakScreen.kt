@@ -68,7 +68,13 @@ import java.time.temporal.WeekFields
 private val TankHeight = 400.dp
 
 @Composable
-fun StreakScreen(stats: StreakStats, reduceMotion: Boolean, onBack: () -> Unit) {
+fun StreakScreen(
+    stats: StreakStats,
+    reduceMotion: Boolean,
+    onBack: () -> Unit,
+    supporter: Boolean = false,
+    onOpenSupporter: () -> Unit = {},
+) {
     val palette = LocalPalette.current
     Column(
         Modifier
@@ -95,6 +101,10 @@ fun StreakScreen(stats: StreakStats, reduceMotion: Boolean, onBack: () -> Unit) 
         MonthCalendar(stats, palette)
         Spacer(Modifier.height(24.dp))
         Stats(stats, palette)
+        Spacer(Modifier.height(32.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
+        Spacer(Modifier.height(32.dp))
+        LongStats(stats, supporter, palette, onOpenSupporter)
     }
 }
 

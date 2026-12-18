@@ -108,6 +108,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.DecimalFormatSymbols
 import java.time.format.DateTimeFormatter
+import io.github.facciofatica.sorso.data.Drink
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.min
@@ -125,6 +126,8 @@ fun HomeRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     HomeScreen(
         formats = settings?.formats ?: listOf(150, 250, 500),
+        drinks = settings?.drinks ?: List(3) { Drink.Water },
+        supporter = settings?.supporter == true,
         state = state,
         sips = sips,
         streakDays = streak.current,
@@ -135,9 +138,10 @@ fun HomeRoute(
     )
 }
 
-private data class Format(val ml: Int, val icon: ImageVector, val highlighted: Boolean)
+private data class Format(val ml: Int, val drink: Drink, val icon: ImageVector, val highlighted: Boolean)
 
-private fun formatsOf(mls: List<Int>) = mls.mapIndexed { i, ml -> Format(ml, SorsoIcons.forMl(ml), highlighted = i == 1) }
+private fun formatsOf(mls: List<Int>, drinks: List<Drink>) =
+    mls.mapIndexed { i, ml -> Format(ml, drinks[i], SorsoIcons.forDrink(drinks[i], ml), highlighted = i == 1) }
 
 private class Drop(val x: Float, val startY: Float) {
     val fall = Animatable(0f)
@@ -153,10 +157,12 @@ private data class ToastData(val sipId: Long, val ml: Int)
 fun HomeScreen(
     state: HomeState,
     sips: List<Sip> = emptyList(),
-    onAdd: (ml: Int, onAdded: (Long) -> Unit) -> Unit,
+    onAdd: (ml: Int, drink: Drink, onAdded: (Long) -> Unit) -> Unit,
     onUndo: (Long) -> Unit,
     streakDays: Int = 0,
     formats: List<Int> = listOf(150, 250, 500),
+    drinks: List<Drink> = List(3) { Drink.Water },
+    supporter: Boolean = false,
     onOpenStreak: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
@@ -228,8 +234,8 @@ fun HomeScreen(
     fun surfaceY(): Float = screenHeight + surfaceOffset - level.value * (screenHeight - topReserve)
 
     /** Saves [ml] and lets a drop fall from [from] (a tile), or from the middle of the screen. */
-    fun add(ml: Int, from: androidx.compose.ui.geometry.Rect?) {
-        onAdd(ml) { id -> toast = ToastData(id, ml) }
+    fun add(ml: Int, drink: Drink, from: androidx.compose.ui.geometry.Rect?) {
+        onAdd(ml, drink) { id -> toast = ToastData(id, ml) }
         if (reduceMotion || screenHeight == 0f) return
         val startX = from?.center?.x ?: (tileBounds[1]?.center?.x ?: 0f)
         val startY = from?.top?.minus(with(density) { 14.dp.toPx() }) ?: with(density) { 120.dp.toPx() }
@@ -399,7 +405,7 @@ fun HomeScreen(
 
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                formatsOf(formats).forEachIndexed { index, format ->
+                formatsOf(formats, drinks).forEachIndexed { index, format ->
                     Tile(
                         format = format,
                         palette = palette,
@@ -407,7 +413,7 @@ fun HomeScreen(
                             .weight(1f)
                             .onGloballyPositioned { tileBounds[index] = it.boundsInRoot() },
                         onPress = { haptic(view, double = false, tick = true) },
-                        onClick = { add(format.ml, tileBounds[index]) },
+                        onClick = { add(format.ml, format.drink, tileBounds[index]) },
                     )
                 }
             }
@@ -447,9 +453,10 @@ fun HomeScreen(
             palette = palette,
             initialMl = lastOtherMl,
             onDismiss = { showOtherAmount = false },
-            onAdd = { ml ->
+            showDrinks = supporter,
+            onAdd = { ml, drink ->
                 lastOtherMl = ml
-                add(ml, from = null)
+                add(ml, drink, from = null)
             },
         )
     }

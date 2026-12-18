@@ -1,5 +1,12 @@
 package io.github.facciofatica.sorso.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -29,7 +36,7 @@ class HomeScreenshotTest {
             SorsoTheme(dark = dark) {
                 HomeScreen(
                     state = HomeState(LocalDate.of(2026, 12, 18), total, 2000, loaded = true),
-                    onAdd = { _, _ -> },
+                    onAdd = { _, _, _ -> },
                     onUndo = {},
                     streakDays = 12,
                 )
@@ -58,11 +65,11 @@ class HomeScreenshotTest {
     )
 
     @Test fun otherAmountLight() = shootSheet("other_light", dark = false) {
-        OtherAmountSheet(io.github.facciofatica.sorso.ui.theme.CartaCobalto, 330, {}, {})
+        OtherAmountSheet(io.github.facciofatica.sorso.ui.theme.CartaCobalto, 330, {}, { _, _ -> })
     }
 
     @Test fun otherAmountDark() = shootSheet("other_dark", dark = true) {
-        OtherAmountSheet(io.github.facciofatica.sorso.ui.theme.NotteTurchese, 330, {}, {})
+        OtherAmountSheet(io.github.facciofatica.sorso.ui.theme.NotteTurchese, 330, {}, { _, _ -> }, showDrinks = true, initialDrink = io.github.facciofatica.sorso.data.Drink.Tea)
     }
 
     @Test fun sipsLight() = shootSheet("sips_light", dark = false) {
@@ -97,11 +104,11 @@ class HomeScreenshotTest {
     }
 
     @Test fun streakLight() = shootPage("streak_light", dark = false) {
-        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true) {}
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true, onBack = {})
     }
 
     @Test fun streakDark() = shootPage("streak_dark", dark = true) {
-        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true) {}
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true, onBack = {})
     }
 
     @Test fun streakFirstDay() = shootPage("streak_first", dark = false) {
@@ -109,7 +116,8 @@ class HomeScreenshotTest {
         io.github.facciofatica.sorso.ui.streak.StreakScreen(
             io.github.facciofatica.sorso.data.computeStreak(listOf(io.github.facciofatica.sorso.data.DayTotal(today, 750)), emptyList(), today),
             reduceMotion = true,
-        ) {}
+            onBack = {},
+        )
     }
 
     private val sampleSettings = io.github.facciofatica.sorso.data.Settings(onboarded = true, remindersOn = true)
@@ -120,6 +128,86 @@ class HomeScreenshotTest {
 
     @Test fun settingsDark() = shootPage("settings_dark", dark = true) {
         io.github.facciofatica.sorso.ui.settings.SettingsScreen(sampleSettings, 2000, {}, {}, {}, { _, _ -> }, { _, _ -> })
+    }
+
+    private val supporterSettings = sampleSettings.copy(
+        supporter = true,
+        colors = io.github.facciofatica.sorso.data.ColorTheme.Coral,
+        formatDrinks = listOf(io.github.facciofatica.sorso.data.Drink.Coffee, io.github.facciofatica.sorso.data.Drink.Water, io.github.facciofatica.sorso.data.Drink.Tea),
+        reminderEveryMin = 90,
+    )
+
+    @Test fun settingsSupporter() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SorsoTheme(dark = false, colors = io.github.facciofatica.sorso.data.ColorTheme.Coral) {
+                io.github.facciofatica.sorso.ui.settings.SettingsScreen(supporterSettings, 2000, {}, {}, {}, { _, _ -> }, { _, _ -> })
+            }
+        }
+        compose.mainClock.advanceTimeBy(2000)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "settings_supporter.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun streakStatsLight() = shootPage("streak_stats_light", dark = false) {
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true, onBack = {}, supporter = true)
+    }
+
+    @Test fun streakStatsDark() = shootPage("streak_stats_dark", dark = true) {
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true, onBack = {}, supporter = true)
+    }
+
+    @Test fun longStatsOnly() = shootPage("long_stats_light", dark = false) {
+        Column(Modifier.fillMaxSize().background(io.github.facciofatica.sorso.ui.theme.CartaCobalto.background).padding(28.dp)) {
+            io.github.facciofatica.sorso.ui.streak.LongStats(sampleStreak(), true, io.github.facciofatica.sorso.ui.theme.CartaCobalto) {}
+        }
+    }
+
+    @Test fun supporterSheet() = shootSheet("supporter_light", dark = false) {
+        io.github.facciofatica.sorso.ui.supporter.SupporterSheet(
+            io.github.facciofatica.sorso.ui.theme.CartaCobalto, supporter = false,
+            offer = io.github.facciofatica.sorso.supporter.SupporterOffer(price = "2,99 €", available = true),
+            onBuy = {}, onPreview = {}, onDismiss = {},
+        )
+    }
+
+    @Test fun supporterSheetDark() = shootSheet("supporter_dark", dark = true) {
+        io.github.facciofatica.sorso.ui.supporter.SupporterSheet(
+            io.github.facciofatica.sorso.ui.theme.NotteTurchese, supporter = false,
+            offer = io.github.facciofatica.sorso.supporter.SupporterOffer(),
+            onBuy = {}, onPreview = {}, onDismiss = {},
+        )
+    }
+
+    @Test fun homeCoralDark() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SorsoTheme(dark = true, colors = io.github.facciofatica.sorso.data.ColorTheme.Coral) {
+                HomeScreen(
+                    state = HomeState(LocalDate.of(2026, 12, 18), 1250, 2000, loaded = true),
+                    onAdd = { _, _, _ -> }, onUndo = {}, streakDays = 12,
+                    drinks = supporterSettings.formatDrinks, supporter = true, sips = sampleSips,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1200)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "home_coral_dark.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun homeForestLight() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SorsoTheme(dark = false, colors = io.github.facciofatica.sorso.data.ColorTheme.Forest) {
+                HomeScreen(
+                    state = HomeState(LocalDate.of(2026, 12, 18), 1250, 2000, loaded = true),
+                    onAdd = { _, _, _ -> }, onUndo = {}, streakDays = 12, sips = sampleSips,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1200)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "home_forest_light.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun onboardingLight() = shootPage("onboarding_light", dark = false) {
