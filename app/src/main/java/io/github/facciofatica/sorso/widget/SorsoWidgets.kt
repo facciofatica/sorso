@@ -11,7 +11,10 @@ import androidx.glance.color.ColorProvider
 import io.github.facciofatica.sorso.SorsoApp
 import io.github.facciofatica.sorso.data.DayClock
 import io.github.facciofatica.sorso.data.computeStreak
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 
 /** What every widget shows; read once per update. */
 data class WidgetData(
@@ -25,20 +28,33 @@ data class WidgetData(
     val fraction: Float get() = if (goal <= 0) 0f else (total.toFloat() / goal).coerceIn(0f, 1f)
 
     companion object {
-        suspend fun load(context: Context): WidgetData {
+        /**
+         * Live data: the widgets collect this inside their content, so any change to the database
+         * (from the app, the notification or another widget) redraws them. Loading once in
+         * provideGlance would freeze them on the first value while the widget session is alive.
+         */
+        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+        fun flow(context: Context): Flow<WidgetData> {
             val app = context.applicationContext as SorsoApp
-            val settings = app.settings.current()
-            val today = DayClock(settings.dayEndHour).today().toEpochDay()
             val repo = app.repository
-            val stats = computeStreak(repo.dayTotals().first(), repo.goals().first(), today)
-            return WidgetData(
-                total = repo.totalFor(today).first(),
-                goal = repo.goalFor(today).first(),
-                streak = stats.current,
-                week = (today - 6..today).map { stats.result(it).achieved },
-                formats = settings.formats,
-            )
+            return app.settings.settings.flatMapLatest { settings ->
+                DayClock(settings.dayEndHour).days().flatMapLatest { date ->
+                    val today = date.toEpochDay()
+                    combine(repo.dayTotals(), repo.goals()) { totals, goals ->
+                        val stats = computeStreak(totals, goals, today)
+                        WidgetData(
+                            total = stats.todayTotal,
+                            goal = stats.todayGoal,
+                            streak = stats.current,
+                            week = (today - 6..today).map { stats.result(it).achieved },
+                            formats = settings.formats,
+                        )
+                    }
+                }
+            }
         }
+
+        suspend fun load(context: Context): WidgetData = flow(context).first()
     }
 }
 

@@ -2,6 +2,8 @@ package io.github.facciofatica.sorso.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -76,8 +78,12 @@ class LevelWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = WidgetData.load(context)
-        provideContent { Content(data) }
+        val initial = WidgetData.load(context)
+        val live = WidgetData.flow(context)
+        provideContent {
+            val data by live.collectAsState(initial)
+            Content(data)
+        }
     }
 
     @Composable
@@ -130,8 +136,12 @@ class BarWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = WidgetData.load(context)
-        provideContent { Content(data) }
+        val initial = WidgetData.load(context)
+        val live = WidgetData.flow(context)
+        provideContent {
+            val data by live.collectAsState(initial)
+            Content(data)
+        }
     }
 
     @Composable
@@ -171,8 +181,12 @@ class StreakWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = WidgetData.load(context)
-        provideContent { Content(data) }
+        val initial = WidgetData.load(context)
+        val live = WidgetData.flow(context)
+        provideContent {
+            val data by live.collectAsState(initial)
+            Content(data)
+        }
     }
 
     @Composable
