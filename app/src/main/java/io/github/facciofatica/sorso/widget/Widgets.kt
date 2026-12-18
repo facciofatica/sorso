@@ -57,6 +57,8 @@ private fun provider(day: Int, night: Int, theme: ThemeMode): ColorProvider = wh
     ThemeMode.Dark -> ColorProvider(Color(night))
 }
 
+private const val MAX_CHILDREN = 8
+
 /** Common shell: the drawn layers, rounded, opening the app; [taps] go on top. */
 @Composable
 private fun Picture(
@@ -78,14 +80,20 @@ private fun Picture(
             .clickable(actionStartActivity<MainActivity>())
             .semantics { contentDescription = description },
     ) {
-        layers.order.forEach { role ->
-            Image(
-                provider = ImageProvider(layers.masks.getValue(role)),
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                colorFilter = ColorFilter.tint(provider(role.day, role.night, data.theme)),
-                modifier = GlanceModifier.fillMaxSize(),
-            )
+        // Glance keeps at most 10 children per container and silently drops the rest,
+        // so the layers go in nested groups, leaving room for the tap areas on top.
+        layers.order.chunked(MAX_CHILDREN).forEach { group ->
+            Box(GlanceModifier.fillMaxSize()) {
+                group.forEach { role ->
+                    Image(
+                        provider = ImageProvider(layers.masks.getValue(role)),
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        colorFilter = ColorFilter.tint(provider(role.day, role.night, data.theme)),
+                        modifier = GlanceModifier.fillMaxSize(),
+                    )
+                }
+            }
         }
         taps()
     }
