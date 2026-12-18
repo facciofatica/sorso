@@ -78,7 +78,7 @@ fun StreakScreen(stats: StreakStats, reduceMotion: Boolean, onBack: () -> Unit) 
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 32.dp),
     ) {
-        BackHeader(palette, HomeSide.Right, onBack)
+        BackHeader(palette, HomeSide.Left, onBack)
         Spacer(Modifier.height(24.dp))
         if (stats.hasHistory) {
             Heading(stats, palette)

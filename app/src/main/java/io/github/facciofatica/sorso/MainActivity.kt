@@ -37,7 +37,7 @@ import io.github.facciofatica.sorso.ui.theme.SorsoTheme
 import kotlinx.coroutines.launch
 
 /** In page order, left to right. */
-enum class Screen { Streak, Home, Settings }
+enum class Screen { Settings, Home, Streak }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,8 +77,8 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Streak, Home and Settings sit side by side: swipe between them, or use the buttons.
- * Home is in the middle, so the streak pill (left of the settings icon) opens the page on the left.
+ * Settings, Home and Streak sit side by side: swipe between them, or use the buttons.
+ * Home is in the middle; in its header the settings icon sits left of the streak pill, like the pages.
  */
 @androidx.compose.runtime.Composable
 private fun Screens(vm: HomeViewModel) {

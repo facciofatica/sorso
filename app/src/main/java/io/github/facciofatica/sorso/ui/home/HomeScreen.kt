@@ -60,6 +60,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -318,10 +320,13 @@ fun HomeScreen(
                 BasicText(
                     text = groupThousands(shownTotal.value.toInt(), locale),
                     modifier = Modifier.pointerInput(Unit) {
-                        detectTapGestures(onLongPress = {
-                            haptic(view, double = false, tick = true)
-                            showTodaySips = true
-                        })
+                        detectTapGestures(
+                            onTap = { if (sips.isNotEmpty()) showTodaySips = true },
+                            onLongPress = {
+                                haptic(view, double = false, tick = true)
+                                showTodaySips = true
+                            },
+                        )
                     },
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 48.sp, maxFontSize = fixedSp(104.dp)),
@@ -350,6 +355,8 @@ fun HomeScreen(
                         color = palette.content.copy(alpha = if (palette.isDark) 0.88f else 1f),
                     ),
                 )
+                // Today's list, in plain sight once there is something in it (also: tap or hold the number).
+                SipsLink(count = sips.size, palette = palette) { showTodaySips = true }
             }
 
             Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
@@ -469,6 +476,18 @@ private fun Header(palette: SorsoPalette, streakDays: Int, onOpenStreak: () -> U
     ) {
         io.github.facciofatica.sorso.ui.common.Wordmark(palette.content, palette.accentDot)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val settingsLabel = stringResource(R.string.open_settings)
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable(role = Role.Button, onClick = onOpenSettings)
+                    .semantics { contentDescription = settingsLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(SorsoIcons.Settings, contentDescription = null, colorFilter = ColorFilter.tint(palette.content))
+            }
+            Spacer(Modifier.size(4.dp))
             val streakLabel = stringResource(R.string.open_streak, streakDays)
             Row(
                 Modifier
@@ -487,18 +506,37 @@ private fun Header(palette: SorsoPalette, streakDays: Int, onOpenStreak: () -> U
                     style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = palette.content),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SipsLink(count: Int, palette: SorsoPalette, onClick: () -> Unit) {
+    // Keeps its height when empty, so the number does not jump at the first sip.
+    Box(Modifier.padding(top = 14.dp).height(34.dp), contentAlignment = Alignment.Center) {
+        if (count == 0) return@Box
+        val label = stringResource(R.string.open_today_sips)
+        Row(
+            Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(17.dp))
+                .border(1.5.dp, palette.content.copy(alpha = if (palette.isDark) 0.35f else 1f), RoundedCornerShape(17.dp))
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) { contentDescription = label }
+                .padding(start = 14.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(
+                pluralStringResource(R.plurals.sips_today_link, count, count),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.content),
+            )
             Spacer(Modifier.size(4.dp))
-            val settingsLabel = stringResource(R.string.open_settings)
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .clickable(role = Role.Button, onClick = onOpenSettings)
-                    .semantics { contentDescription = settingsLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(SorsoIcons.Settings, contentDescription = null, colorFilter = ColorFilter.tint(palette.content))
-            }
+            Image(
+                SorsoIcons.Down,
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(palette.content),
+                modifier = Modifier.size(14.dp).rotate(-90f),
+            )
         }
     }
 }

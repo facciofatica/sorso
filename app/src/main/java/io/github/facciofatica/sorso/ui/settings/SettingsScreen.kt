@@ -140,7 +140,7 @@ fun SettingsScreen(
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 32.dp),
     ) {
-        BackHeader(palette, HomeSide.Left, onBack)
+        BackHeader(palette, HomeSide.Right, onBack)
         Spacer(Modifier.height(12.dp))
         BasicText(
             stringResource(R.string.settings_title),
@@ -149,7 +149,9 @@ fun SettingsScreen(
 
         Section(stringResource(R.string.section_goal), palette)
         ValueRow(stringResource(R.string.every_day), "${groupThousands(goalMl, locale)} ml", palette) { editing = Editing.Goal }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+        Section(stringResource(R.string.section_quick_add), palette)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             settings.formats.forEachIndexed { i, ml ->
                 Box(
                     Modifier
@@ -167,6 +169,7 @@ fun SettingsScreen(
                 }
             }
         }
+        Note(stringResource(R.string.quick_add_note), palette)
 
         Section(stringResource(R.string.section_reminders), palette)
         SwitchRow(stringResource(R.string.remind_me), settings.remindersOn, palette, onChange = { setReminders(it) })

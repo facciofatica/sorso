@@ -110,4 +110,11 @@
     <string name="to_label">Alle</string>
     <string name="day_end_note">I sorsi bevuti prima di quest\'ora contano per il giorno prima.</string>
     <string name="reminder_channel_desc">Un promemoria discreto, senza suono, solo finché non raggiungi l\'obiettivo.</string>
+    <string name="section_quick_add">Tasti rapidi</string>
+    <string name="quick_add_note">Sono i tre pulsanti della schermata principale e dei widget. Tocca un valore per cambiarlo.</string>
+    <plurals name="sips_today_link">
+        <item quantity="one">%1$d sorso oggi</item>
+        <item quantity="other">%1$d sorsi oggi</item>
+    </plurals>
+    <string name="open_today_sips">Apri i sorsi di oggi</string>
 </resources>

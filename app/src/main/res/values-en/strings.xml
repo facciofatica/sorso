@@ -109,4 +109,11 @@
     <string name="to_label">To</string>
     <string name="day_end_note">Sips before this hour count for the day before.</string>
     <string name="reminder_channel_desc">A quiet reminder, no sound, only until you reach your goal.</string>
+    <string name="section_quick_add">Quick add</string>
+    <string name="quick_add_note">The three buttons on the main screen and in the widgets. Tap a value to change it.</string>
+    <plurals name="sips_today_link">
+        <item quantity="one">%1$d sip today</item>
+        <item quantity="other">%1$d sips today</item>
+    </plurals>
+    <string name="open_today_sips">Open today\'s sips</string>
 </resources>
