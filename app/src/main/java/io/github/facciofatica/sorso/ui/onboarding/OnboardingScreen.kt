@@ -69,7 +69,9 @@ fun OnboardingScreen(onStart: (goalMl: Int) -> Unit) {
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 24.dp),
         ) {
-            Wordmark(palette.page, palette.accent)
+            Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                Wordmark(palette.page, palette.accent)
+            }
             Spacer(Modifier.height(48.dp))
             BasicText(
                 stringResource(R.string.onboarding_title),

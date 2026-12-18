@@ -463,7 +463,7 @@ fun HomeScreen(
 @Composable
 private fun Header(palette: SorsoPalette, streakDays: Int, onOpenStreak: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().differenceBlend(palette),
+        Modifier.fillMaxWidth().height(44.dp).differenceBlend(palette),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

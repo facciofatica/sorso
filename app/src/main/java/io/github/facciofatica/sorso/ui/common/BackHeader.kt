@@ -1,6 +1,7 @@
 package io.github.facciofatica.sorso.ui.common
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -28,30 +30,34 @@ import io.github.facciofatica.sorso.ui.home.SorsoIcons
 import io.github.facciofatica.sorso.ui.theme.Bricolage
 import io.github.facciofatica.sorso.ui.theme.SorsoPalette
 
-/** "‹ Oggi" on the left, the wordmark on the right. Used by the pages below the main screen. */
+/**
+ * Same frame as the main screen: wordmark always top left, controls always top right.
+ * The pages slide up from the main screen, so "Oggi" with a down chevron takes you back down.
+ */
 @Composable
 fun BackHeader(palette: SorsoPalette, onBack: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().height(44.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Wordmark(palette.page, palette.accent)
         Row(
             Modifier
-                .height(44.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .height(36.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(1.5.dp, palette.line, RoundedCornerShape(18.dp))
                 .clickable(role = Role.Button, onClick = onBack)
-                .padding(end = 10.dp),
+                .padding(start = 10.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(SorsoIcons.Back, contentDescription = null, colorFilter = ColorFilter.tint(palette.page))
+            Image(SorsoIcons.Down, contentDescription = null, colorFilter = ColorFilter.tint(palette.page), modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             BasicText(
                 stringResource(R.string.back_today),
-                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.page),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.page),
             )
         }
-        Wordmark(palette.page, palette.accent)
     }
 }
 

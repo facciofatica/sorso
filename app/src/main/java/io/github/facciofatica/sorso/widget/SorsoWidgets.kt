@@ -1,13 +1,11 @@
 package io.github.facciofatica.sorso.widget
 
 import android.content.Context
-import androidx.compose.ui.graphics.Color
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.updateAll
-import androidx.glance.color.ColorProvider
 import io.github.facciofatica.sorso.SorsoApp
 import io.github.facciofatica.sorso.data.DayClock
 import io.github.facciofatica.sorso.data.computeStreak
@@ -24,6 +22,7 @@ data class WidgetData(
     /** Last seven days, oldest first: goal reached or not. */
     val week: List<Boolean>,
     val formats: List<Int>,
+    val theme: io.github.facciofatica.sorso.data.ThemeMode = io.github.facciofatica.sorso.data.ThemeMode.Auto,
 ) {
     val fraction: Float get() = if (goal <= 0) 0f else (total.toFloat() / goal).coerceIn(0f, 1f)
 
@@ -48,6 +47,7 @@ data class WidgetData(
                             streak = stats.current,
                             week = (today - 6..today).map { stats.result(it).achieved },
                             formats = settings.formats,
+                            theme = settings.theme,
                         )
                     }
                 }
@@ -69,22 +69,6 @@ object SorsoWidgets {
             if (e is kotlinx.coroutines.CancellationException) throw e
         }
     }
-}
-
-/** Day/night pairs from the two themes. */
-internal object WidgetColors {
-    val paper = ColorProvider(day = Color(0xFFF1ECE2), night = Color(0xFF06141B))
-    val water = ColorProvider(day = Color(0xFF2340E8), night = Color(0xFF0A857B))
-    val ink = ColorProvider(day = Color(0xFF111111), night = Color.White)
-    val onWater = ColorProvider(day = Color(0xFFF1ECE2), night = Color.White)
-    val muted = ColorProvider(day = Color(0xFF4A4740), night = Color(0xB8FFFFFF))
-    val accent = ColorProvider(day = Color(0xFF2340E8), night = Color(0xFFE4FF5C))
-    val onAccent = ColorProvider(day = Color.White, night = Color(0xFF06141B))
-    val line = ColorProvider(day = Color(0x24111111), night = Color(0x24FFFFFF))
-    /** The + of the level widget sits on the water: paper in light, lime in dark, never water on water. */
-    val plus = ColorProvider(day = Color(0xFFF1ECE2), night = Color(0xFFE4FF5C))
-    val onPlus = ColorProvider(day = Color(0xFF111111), night = Color(0xFF06141B))
-    val dot = ColorProvider(day = Color(0xFF2340E8), night = Color(0xFFE4FF5C))
 }
 
 class AddWaterAction : ActionCallback {

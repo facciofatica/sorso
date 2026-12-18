@@ -44,6 +44,16 @@ object SorsoIcons {
         )
     }.build()
 
+    val Down = ImageVector.Builder("Down", 16.dp, 16.dp, 16f, 16f).apply {
+        addPath(
+            addPathNodes("M3 6l5 5 5-5"),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }.build()
+
     /** Three strata, as in the streak tank. */
     val Layers = ImageVector.Builder("Layers", 16.dp, 16.dp, 16f, 16f).apply {
         listOf("M3 3.5h10", "M3 8h10", "M3 12.5h10").forEach {

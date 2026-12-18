@@ -137,7 +137,7 @@ fun SettingsScreen(
             .background(palette.background)
             .verticalScroll(rememberScrollState())
             .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(start = 28.dp, end = 28.dp, top = 12.dp, bottom = 32.dp),
+            .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 32.dp),
     ) {
         BackHeader(palette, onBack)
         Spacer(Modifier.height(12.dp))
