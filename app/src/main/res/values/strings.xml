@@ -187,7 +187,7 @@
     <string name="widget_week_locked">Widget per Sostenitori\nSbloccalo nelle impostazioni di sorso.</string>
     <string name="widget_week_average">media %1$s ml</string>
     <string name="add_ml_drink">Aggiungi %1$d ml di %2$s</string>
-    <string name="icon_note">L\'icona cambia quando esci dall\'app.</string>
+    <string name="icon_note">L\'icona cambia quando esci dall\'app. Se l\'avevi nella barra in basso della Home, rimettila lì: Android la toglie quando cambia.</string>
     <string name="icon_name">Icona %1$s</string>
     <string name="icon_classic">Notte</string>
     <string name="icon_paper">Carta</string>
@@ -238,8 +238,8 @@
     <string name="busy_title">Bevi di più tra le %1$d e le %2$d.</string>
     <string name="busy_body" formatted="false">È il %1$d%% della giornata.</string>
     <string name="hours_empty">Ancora pochi sorsi per vedere le tue ore.</string>
-    <string name="section_heat">Il tuo anno</string>
-    <string name="heat_note">Un quadretto per giorno, ultimi sei mesi. Tocca un giorno per vederlo.</string>
+    <string name="section_heat">Ultimi sei mesi</string>
+    <string name="heat_note">Un quadretto per giorno. Tocca un giorno per vederlo.</string>
     <string name="heat_less">meno</string>
     <string name="heat_goal">obiettivo</string>
     <string name="drinks_week">Cosa bevi questa settimana</string>

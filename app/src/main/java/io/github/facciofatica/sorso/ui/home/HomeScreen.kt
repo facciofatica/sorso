@@ -308,7 +308,9 @@ fun HomeScreen(
             val pb = if (reduceMotion) 0.3f else phaseBack
             rotate(degrees = tilt, pivot = Offset(size.width / 2f, surface)) {
                 drawWave(surface - 8.dp.toPx(), amp, wavelength, pb, palette.waveBack)
-                drawWave(surface, amp, wavelength, pf, palette.water)
+                // When the last drink is not water, the surface is that drink too.
+                val crest = bands.lastOrNull()?.takeIf { it.to >= 0.999f }?.let { Color(it.drink.color) } ?: palette.water
+                drawWave(surface, amp, wavelength, pf, crest)
                 drawDrinkBands(bands, surface + amp + 2.dp.toPx(), screenHeight + surfaceOffset, bandLabels, palette)
                 if (sheen.value > 0f) drawSheen(surface, sheen.value)
             }

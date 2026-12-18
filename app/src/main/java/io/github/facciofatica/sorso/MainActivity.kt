@@ -111,8 +111,13 @@ private fun Screens(vm: HomeViewModel) {
     }
     // Each time you settle back on Home the side pages start fresh, from the top with the Home pill in view.
     var visit by remember { mutableIntStateOf(0) }
+    var statsVisit by remember { mutableIntStateOf(0) }
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { if (it == Screen.Home.ordinal) visit++ }
+        snapshotFlow { pager.settledPage }.collect {
+            if (it == Screen.Home.ordinal) visit++
+            // Statistics start from the top each time you come to them from the streak.
+            if (it == Screen.Home.ordinal || it == Screen.Streak.ordinal) statsVisit++
+        }
     }
     BackHandler(enabled = pager.currentPage != Screen.Home.ordinal) { go(if (pager.currentPage == Screen.Stats.ordinal) Screen.Streak else Screen.Home) }
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as SorsoApp
@@ -153,7 +158,7 @@ private fun Screens(vm: HomeViewModel) {
                     onOpenStats = { go(Screen.Stats) },
                 )
             }
-            Screen.Stats -> key(visit) {
+            Screen.Stats -> key(statsVisit) {
                 val stats by vm.streak.collectAsStateWithLifecycle()
                 val sips by vm.statsSips.collectAsStateWithLifecycle()
                 io.github.facciofatica.sorso.ui.stats.StatsScreen(

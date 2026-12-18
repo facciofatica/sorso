@@ -463,7 +463,8 @@ fun DrinkPicker(palette: SorsoPalette, selected: Drink, onSelect: (Drink) -> Uni
 /** Today in one bar: how much of each drink, in the order of the list below. */
 @Composable
 private fun DrinkBreakdown(palette: SorsoPalette, sips: List<Sip>) {
-    val byDrink = sips.groupBy { Drink.of(it.drink) }.mapValues { (_, l) -> l.sumOf { it.ml } }
+    // What each drink added, so the parts sum to the total in the title (also with Idratazione reale).
+    val byDrink = sips.groupBy { Drink.of(it.drink) }.mapValues { (_, l) -> l.sumOf { it.counted } }
         .toList().sortedBy { it.first.ordinal }
     val total = byDrink.sumOf { it.second }.coerceAtLeast(1)
     Column {

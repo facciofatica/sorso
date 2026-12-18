@@ -106,7 +106,8 @@ object Insights {
         }
 
         val reached = (from..today).count { known(it) && stats.result(it).achieved }
-        val knownCount = (from..today).count { known(it) && (it < today || stats.result(it).achieved) }
+        // Like the streak page: today counts as a day, reached or not yet.
+        val knownCount = (from..today).count { known(it) }
         val best = (from..today).filter { known(it) }.maxOfOrNull { stats.result(it).total }?.takeIf { it > 0 }
 
         // Weekday: twelve closed weeks, whatever the period, so the answer is steady.

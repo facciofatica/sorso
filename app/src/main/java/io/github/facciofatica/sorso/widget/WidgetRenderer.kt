@@ -365,7 +365,7 @@ object WidgetRenderer {
             val colW = (w - 2 * pad - (cols - 1) * gap) / cols
             val r = min(colW / 2, 10f * d)
             val scale = maxOf(data.weekTotals.maxOrNull() ?: 0, data.weekGoals.maxOrNull() ?: 1).coerceAtLeast(1)
-            val today = java.time.LocalDate.now()
+            val today = java.time.LocalDate.ofEpochDay(data.today)
             val dayLetter = java.time.format.DateTimeFormatter.ofPattern("EEEEE", locale)
             for (i in 0 until cols) {
                 val left = pad + i * (colW + gap)

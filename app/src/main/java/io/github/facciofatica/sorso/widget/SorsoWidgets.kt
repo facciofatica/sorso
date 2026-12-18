@@ -30,6 +30,8 @@ data class WidgetData(
     /** Goals of the last seven days, oldest first. */
     val weekGoals: List<Int> = List(7) { 2000 },
     val supporter: Boolean = false,
+    /** The logical day (it ends at the day-end hour): after midnight it is still yesterday. */
+    val today: Long = java.time.LocalDate.now().toEpochDay(),
 ) {
     val fraction: Float get() = if (goal <= 0) 0f else (total.toFloat() / goal).coerceIn(0f, 1f)
 
@@ -60,6 +62,7 @@ data class WidgetData(
                             weekTotals = (today - 6..today).map { stats.result(it).total },
                             weekGoals = (today - 6..today).map { stats.result(it).goal },
                             supporter = settings.supporter,
+                            today = today,
                         )
                     }
                 }
