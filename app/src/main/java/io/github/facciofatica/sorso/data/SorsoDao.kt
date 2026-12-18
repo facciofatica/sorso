@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -28,6 +29,36 @@ interface SorsoDao {
 
     @Query("SELECT * FROM goals ORDER BY fromDay")
     fun goals(): Flow<List<GoalChange>>
+
+    @Query("SELECT MAX(atMillis) FROM sips")
+    suspend fun lastSipAt(): Long?
+
+    @Query("SELECT * FROM sips ORDER BY atMillis")
+    suspend fun allSips(): List<Sip>
+
+    @Query("SELECT * FROM goals ORDER BY fromDay")
+    suspend fun allGoals(): List<GoalChange>
+
+    @Query("DELETE FROM sips")
+    suspend fun deleteAllSips()
+
+    @Query("DELETE FROM goals")
+    suspend fun deleteAllGoals()
+
+    @Insert
+    suspend fun insertSips(sips: List<Sip>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGoals(goals: List<GoalChange>)
+
+    /** Import: the file replaces everything, in one step. */
+    @Transaction
+    suspend fun replaceAll(sips: List<Sip>, goals: List<GoalChange>) {
+        deleteAllSips()
+        deleteAllGoals()
+        insertSips(sips)
+        insertGoals(goals)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setGoal(change: GoalChange)

@@ -112,6 +112,24 @@ class HomeScreenshotTest {
         ) {}
     }
 
+    private val sampleSettings = io.github.facciofatica.sorso.data.Settings(onboarded = true, remindersOn = true)
+
+    @Test fun settingsLight() = shootPage("settings_light", dark = false) {
+        io.github.facciofatica.sorso.ui.settings.SettingsScreen(sampleSettings, 2000, {}, {}, {}, { _, _ -> }, { _, _ -> })
+    }
+
+    @Test fun settingsDark() = shootPage("settings_dark", dark = true) {
+        io.github.facciofatica.sorso.ui.settings.SettingsScreen(sampleSettings, 2000, {}, {}, {}, { _, _ -> }, { _, _ -> })
+    }
+
+    @Test fun onboardingLight() = shootPage("onboarding_light", dark = false) {
+        io.github.facciofatica.sorso.ui.onboarding.OnboardingScreen {}
+    }
+
+    @Test fun onboardingDark() = shootPage("onboarding_dark", dark = true) {
+        io.github.facciofatica.sorso.ui.onboarding.OnboardingScreen {}
+    }
+
     @Test fun lightEmpty() = shoot("home_light_empty", dark = false, total = 0)
 
     @Test fun light() = shoot("home_light", dark = false, total = 1250)

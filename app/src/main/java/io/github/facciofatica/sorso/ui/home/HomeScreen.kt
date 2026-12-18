@@ -120,7 +120,9 @@ fun HomeRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sips by viewModel.todaySips.collectAsStateWithLifecycle()
     val streak by viewModel.streak.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     HomeScreen(
+        formats = settings?.formats ?: listOf(150, 250, 500),
         state = state,
         sips = sips,
         streakDays = streak.current,
@@ -133,11 +135,7 @@ fun HomeRoute(
 
 private data class Format(val ml: Int, val icon: ImageVector, val highlighted: Boolean)
 
-private val Formats = listOf(
-    Format(150, SorsoIcons.GlassSmall, highlighted = false),
-    Format(250, SorsoIcons.Glass, highlighted = true),
-    Format(500, SorsoIcons.Bottle, highlighted = false),
-)
+private fun formatsOf(mls: List<Int>) = mls.mapIndexed { i, ml -> Format(ml, SorsoIcons.forMl(ml), highlighted = i == 1) }
 
 private class Drop(val x: Float, val startY: Float) {
     val fall = Animatable(0f)
@@ -156,6 +154,7 @@ fun HomeScreen(
     onAdd: (ml: Int, onAdded: (Long) -> Unit) -> Unit,
     onUndo: (Long) -> Unit,
     streakDays: Int = 0,
+    formats: List<Int> = listOf(150, 250, 500),
     onOpenStreak: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
@@ -182,6 +181,7 @@ fun HomeScreen(
     var lastOtherMl by remember { mutableIntStateOf(330) }
     var screenHeight by remember { mutableFloatStateOf(0f) }
     val locale = LocalConfiguration.current.locales[0]
+    // Keyed by position: two tiles may hold the same amount.
     val tileBounds = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Rect>() }
 
     val target = min(state.progress, 1f)
@@ -229,7 +229,7 @@ fun HomeScreen(
     fun add(ml: Int, from: androidx.compose.ui.geometry.Rect?) {
         onAdd(ml) { id -> toast = ToastData(id, ml) }
         if (reduceMotion || screenHeight == 0f) return
-        val startX = from?.center?.x ?: (tileBounds[250]?.center?.x ?: 0f)
+        val startX = from?.center?.x ?: (tileBounds[1]?.center?.x ?: 0f)
         val startY = from?.top?.minus(with(density) { 14.dp.toPx() }) ?: with(density) { 120.dp.toPx() }
         val drop = Drop(x = startX, startY = startY)
         drops += drop
@@ -392,15 +392,15 @@ fun HomeScreen(
 
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Formats.forEach { format ->
+                formatsOf(formats).forEachIndexed { index, format ->
                     Tile(
                         format = format,
                         palette = palette,
                         modifier = Modifier
                             .weight(1f)
-                            .onGloballyPositioned { tileBounds[format.ml] = it.boundsInRoot() },
+                            .onGloballyPositioned { tileBounds[index] = it.boundsInRoot() },
                         onPress = { haptic(view, double = false, tick = true) },
-                        onClick = { add(format.ml, tileBounds[format.ml]) },
+                        onClick = { add(format.ml, tileBounds[index]) },
                     )
                 }
             }
@@ -624,7 +624,7 @@ private fun Tile(
 private fun Modifier.differenceBlend(palette: SorsoPalette): Modifier =
     if (palette.contentUsesDifference) graphicsLayer { blendMode = BlendMode.Difference } else this
 
-private fun DrawScope.drawWave(baseline: Float, amp: Float, wavelength: Float, phase: Float, color: Color) {
+internal fun DrawScope.drawWave(baseline: Float, amp: Float, wavelength: Float, phase: Float, color: Color) {
     val extra = size.width * 0.25f // room for the tilt rotation
     val path = Path()
     val start = -extra

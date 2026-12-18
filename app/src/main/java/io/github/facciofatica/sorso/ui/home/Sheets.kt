@@ -127,12 +127,15 @@ fun OtherAmountSheet(
     initialMl: Int,
     onDismiss: () -> Unit,
     onAdd: (Int) -> Unit,
+    title: String = stringResource(R.string.other_amount),
+    buttonLabel: @Composable (Int) -> String = { stringResource(R.string.add_ml, it) },
+    showQuickAmounts: Boolean = true,
 ) {
     var value by remember { mutableFloatStateOf(initialMl.toFloat()) }
     val ml = (value / STEP_ML).roundToInt() * STEP_ML
     SorsoSheet(palette, onDismiss) { close ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(stringResource(R.string.other_amount), Modifier.weight(1f), style = title(palette))
+            BasicText(title, Modifier.weight(1f), style = title(palette))
             CloseButton(palette, close)
         }
         Spacer(Modifier.height(22.dp))
@@ -158,8 +161,8 @@ fun OtherAmountSheet(
         }
         Spacer(Modifier.height(22.dp))
         Ruler(value = value, onValueChange = { value = it }, palette = palette)
-        Spacer(Modifier.height(22.dp))
-        Row(
+        if (showQuickAmounts) Spacer(Modifier.height(22.dp))
+        if (showQuickAmounts) Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
@@ -201,7 +204,7 @@ fun OtherAmountSheet(
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
-                stringResource(R.string.add_ml, ml),
+                buttonLabel(ml),
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = palette.accentContent),
             )
         }
@@ -344,6 +347,152 @@ private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip
                 Icon(SorsoIcons.Trash, palette.sheetMuted, Modifier.size(18.dp))
             }
         }
+    }
+}
+
+/** A value changed with − and +, then saved. Used for the goal, the reminder window and the day end. */
+@Composable
+fun StepperSheet(
+    palette: SorsoPalette,
+    title: String,
+    note: String?,
+    steppers: List<StepperSpec>,
+    onDismiss: () -> Unit,
+    onSave: (List<Int>) -> Unit,
+) {
+    val values = remember { androidx.compose.runtime.mutableStateListOf(*steppers.map { it.value }.toTypedArray()) }
+    SorsoSheet(palette, onDismiss) { close ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(title, Modifier.weight(1f), style = title(palette))
+            CloseButton(palette, close)
+        }
+        if (note != null) {
+            Spacer(Modifier.height(8.dp))
+            BasicText(note, style = TextStyle(fontFamily = Bricolage, fontSize = 14.sp, lineHeight = 1.45.em, color = palette.sheetMuted))
+        }
+        steppers.forEachIndexed { i, spec ->
+            Spacer(Modifier.height(24.dp))
+            if (spec.label != null) {
+                BasicText(spec.label, style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.sheetMuted))
+                Spacer(Modifier.height(8.dp))
+            }
+            Stepper(
+                value = values[i],
+                display = spec.display,
+                unit = spec.unit,
+                canDec = values[i] - spec.step >= spec.min,
+                canInc = values[i] + spec.step <= spec.max,
+                decLabel = spec.decLabel,
+                incLabel = spec.incLabel,
+                fg = palette.sheetContent,
+                buttonBg = palette.sheetChip,
+                line = palette.sheetLine,
+                numberSize = if (steppers.size > 1) 44 else 64,
+                onDec = { values[i] -= spec.step },
+                onInc = { values[i] += spec.step },
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(palette.accent)
+                .clickable(role = Role.Button) {
+                    onSave(values.toList())
+                    close()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                stringResource(R.string.save),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = palette.accentContent),
+            )
+        }
+    }
+}
+
+data class StepperSpec(
+    val value: Int,
+    val step: Int,
+    val min: Int,
+    val max: Int,
+    val display: (Int) -> String,
+    val unit: String?,
+    val decLabel: String,
+    val incLabel: String,
+    val label: String? = null,
+)
+
+/** − value + , as in the first start screen. */
+@Composable
+fun Stepper(
+    value: Int,
+    display: (Int) -> String,
+    unit: String?,
+    canDec: Boolean,
+    canInc: Boolean,
+    decLabel: String,
+    incLabel: String,
+    fg: Color,
+    buttonBg: Color,
+    line: Color,
+    numberSize: Int = 64,
+    onDec: () -> Unit,
+    onInc: () -> Unit,
+) {
+    val view = LocalView.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", decLabel, canDec, fg, buttonBg, line) {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            onDec()
+        }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+            BasicText(
+                display(value),
+                style = TextStyle(
+                    fontFamily = BricolageDisplay,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = numberSize.sp,
+                    letterSpacing = (-0.04).em,
+                    lineHeight = 1.em,
+                    fontFeatureSettings = "tnum",
+                    color = fg,
+                ),
+            )
+            if (unit != null) {
+                Spacer(Modifier.size(6.dp))
+                BasicText(
+                    unit,
+                    Modifier.padding(bottom = (numberSize / 9).dp),
+                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = fg),
+                )
+            }
+        }
+        StepButton("+", incLabel, canInc, fg, buttonBg, line) {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            onInc()
+        }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, label: String, enabled: Boolean, fg: Color, bg: Color, line: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(bg)
+            .border(1.5.dp, line, RoundedCornerShape(28.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            symbol,
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, color = fg.copy(alpha = if (enabled) 1f else 0.3f)),
+        )
     }
 }
 

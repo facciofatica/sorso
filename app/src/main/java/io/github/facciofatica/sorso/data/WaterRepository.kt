@@ -8,7 +8,7 @@ class WaterRepository(private val dao: SorsoDao) {
 
     fun sipsFor(day: Long): Flow<List<Sip>> = dao.sipsFor(day)
 
-    fun goalFor(day: Long): Flow<Int> = dao.goalFor(day).map { it ?: DEFAULT_GOAL_ML }
+    fun goalFor(day: Long): Flow<Int> = dao.goals().map { goalOn(it, day) }
 
     fun dayTotals(): Flow<List<DayTotal>> = dao.dayTotals()
 
@@ -21,6 +21,12 @@ class WaterRepository(private val dao: SorsoDao) {
         dao.insert(Sip(atMillis = atMillis, day = day, ml = ml))
 
     suspend fun remove(id: Long) = dao.delete(id)
+
+    suspend fun lastSipAt(): Long? = dao.lastSipAt()
+
+    suspend fun exportAll(): Pair<List<Sip>, List<GoalChange>> = dao.allSips() to dao.allGoals()
+
+    suspend fun replaceAll(sips: List<Sip>, goals: List<GoalChange>) = dao.replaceAll(sips, goals)
 
     companion object {
         const val DEFAULT_GOAL_ML = 2000
