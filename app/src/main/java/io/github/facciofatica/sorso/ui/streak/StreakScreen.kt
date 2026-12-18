@@ -282,7 +282,7 @@ private fun MonthCalendar(stats: StreakStats, palette: SorsoPalette) {
             style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = palette.page),
         )
         BasicText(
-            pluralStringResource(R.plurals.month_goals, counted.size, reached, counted.size),
+            pluralStringResource(R.plurals.month_goals, reached, reached, counted.size),
             style = TextStyle(fontFamily = Bricolage, fontSize = 14.sp, color = palette.muted),
         )
     }

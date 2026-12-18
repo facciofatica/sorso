@@ -14,7 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,6 +91,11 @@ private fun Screens(vm: HomeViewModel) {
             else pager.animateScrollToPage(target.ordinal, animationSpec = tween(350))
         }
     }
+    // Each time you settle back on Home the side pages start fresh, from the top with the Home pill in view.
+    var visit by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { if (it == Screen.Home.ordinal) visit++ }
+    }
     BackHandler(enabled = pager.currentPage != Screen.Home.ordinal) { go(Screen.Home) }
     HorizontalPager(
         state = pager,
@@ -97,11 +108,11 @@ private fun Screens(vm: HomeViewModel) {
                 onOpenStreak = { go(Screen.Streak) },
                 onOpenSettings = { go(Screen.Settings) },
             )
-            Screen.Streak -> {
+            Screen.Streak -> key(visit) {
                 val stats by vm.streak.collectAsStateWithLifecycle()
                 StreakScreen(stats, reduceMotion) { go(Screen.Home) }
             }
-            Screen.Settings -> {
+            Screen.Settings -> key(visit) {
                 val settings by vm.settings.collectAsStateWithLifecycle()
                 val home by vm.state.collectAsStateWithLifecycle()
                 settings?.let {

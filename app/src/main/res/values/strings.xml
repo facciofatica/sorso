@@ -40,8 +40,8 @@
     <string name="milestone_done">%1$s · fatto</string>
     <string name="streak_explain">Ogni obiettivo raggiunto aggiunge uno strato. Se salti un giorno il serbatoio si svuota, ma il record resta.</string>
     <plurals name="month_goals">
-        <item quantity="one">%1$d obiettivi su %2$d giorno</item>
-        <item quantity="other">%1$d obiettivi su %2$d giorni</item>
+        <item quantity="one">%1$d obiettivo raggiunto su %2$d</item>
+        <item quantity="other">%1$d obiettivi raggiunti su %2$d</item>
     </plurals>
     <string name="legend_streak">Streak attuale</string>
     <string name="legend_reached">Obiettivo raggiunto</string>

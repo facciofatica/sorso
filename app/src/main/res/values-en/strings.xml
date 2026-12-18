@@ -39,8 +39,8 @@
     <string name="milestone_done">%1$s · done</string>
     <string name="streak_explain">Every goal reached adds a layer. Skip a day and the tank empties, but your record stays.</string>
     <plurals name="month_goals">
-        <item quantity="one">%1$d goals in %2$d day</item>
-        <item quantity="other">%1$d goals in %2$d days</item>
+        <item quantity="one">%1$d goal met out of %2$d</item>
+        <item quantity="other">%1$d goals met out of %2$d</item>
     </plurals>
     <string name="legend_streak">Current streak</string>
     <string name="legend_reached">Goal reached</string>
