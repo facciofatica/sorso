@@ -28,7 +28,8 @@ object WidgetRenderer {
 
     const val RADIUS_DP = 24f
     const val PAD_DP = 14f
-    const val PLUS_DP = 44f
+    const val ADD_W_DP = 64f
+    const val ADD_H_DP = 44f
     const val TILE_W_DP = 58f
     const val TILE_GAP_DP = 6f
 
@@ -184,7 +185,7 @@ object WidgetRenderer {
 
             wordmark(pen, pad, pad + 13f * d, 15f, water)
 
-            val numberSize = min(40f, (widthDp - PAD_DP * 2 - PLUS_DP - 8f) / 2.9f).coerceAtLeast(22f)
+            val numberSize = min(40f, (widthDp - PAD_DP * 2 - ADD_W_DP - 8f) / 2.9f).coerceAtLeast(22f)
             val number = pen.text(numberSize, 800, opsz = 96, tight = -0.035f, tabular = true)
             val sub = pen.text(12f, 600)
             val subBaseline = h - pad - 2f * d
@@ -192,17 +193,19 @@ object WidgetRenderer {
             val goal = context.getString(R.string.widget_of_goal, groupThousands(data.goal, locale))
             twoTone(goal, pad, subBaseline, sub, Role.Muted, Role.MutedOnWater, water)
 
-            // The + looks like the highlighted tile, so it reads on paper and on water alike.
-            val r = PLUS_DP * d / 2
-            val cx = w - pad - r
-            val cy = h - pad - r
-            if (on(Role.TileHi)) canvas.drawCircle(cx, cy, r, pen.fill())
-            if (on(Role.TileHiBorder)) canvas.drawCircle(cx, cy, r - 0.75f * d, pen.stroke(1.5f))
-            if (on(Role.TileHiText)) {
-                val p = pen.stroke(2.2f)
-                canvas.drawLine(cx - 7f * d, cy, cx + 7f * d, cy, p)
-                canvas.drawLine(cx, cy - 7f * d, cx, cy + 7f * d, p)
+            // "+250" on a tile like the app's highlighted one: you see what a tap adds,
+            // and it reads on paper and on water alike.
+            val rect = RectF(w - pad - ADD_W_DP * d, h - pad - ADD_H_DP * d, w - pad, h - pad)
+            val r = 16f * d
+            if (on(Role.TileHi)) canvas.drawRoundRect(rect, r, r, pen.fill())
+            if (on(Role.TileHiBorder)) {
+                canvas.drawRoundRect(RectF(rect).apply { inset(0.75f * d, 0.75f * d) }, r, r, pen.stroke(1.5f))
             }
+            val label = pen.text(16f, 800, opsz = 72, tight = -0.03f)
+            val unit = pen.text(9.5f, 600)
+            val text = "+${data.formats[1]}"
+            text(text, rect.centerX() - label.measureText(text) / 2, rect.centerY() + 2f * d, label, Role.TileHiText)
+            text("ml", rect.centerX() - unit.measureText("ml") / 2, rect.centerY() + 14f * d, unit, Role.TileHiText)
         }
 
     /** Wide: water, today's total and the three sizes as tiles. */

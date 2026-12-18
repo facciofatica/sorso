@@ -42,7 +42,8 @@ import io.github.facciofatica.sorso.MainActivity
 import io.github.facciofatica.sorso.R
 import io.github.facciofatica.sorso.ui.home.groupThousands
 import io.github.facciofatica.sorso.widget.WidgetRenderer.PAD_DP
-import io.github.facciofatica.sorso.widget.WidgetRenderer.PLUS_DP
+import io.github.facciofatica.sorso.widget.WidgetRenderer.ADD_H_DP
+import io.github.facciofatica.sorso.widget.WidgetRenderer.ADD_W_DP
 import io.github.facciofatica.sorso.widget.WidgetRenderer.RADIUS_DP
 import io.github.facciofatica.sorso.widget.WidgetRenderer.TILE_GAP_DP
 import io.github.facciofatica.sorso.widget.WidgetRenderer.TILE_W_DP
@@ -133,7 +134,7 @@ class LevelWidget : LiveWidget() {
         val text = context.getString(R.string.widget_of_goal, groupThousands(data.goal, context.locale()))
         Picture(data, "${groupThousands(data.total, context.locale())} $text", { c, d, w, h -> WidgetRenderer.level(c, d, w, h, c.locale()) }) {
             Box(GlanceModifier.fillMaxSize().padding(PAD_DP.dp), contentAlignment = Alignment.BottomEnd) {
-                TapArea(data.formats[1], GlanceModifier.size(PLUS_DP.dp).cornerRadius((PLUS_DP / 2).dp))
+                TapArea(data.formats[1], GlanceModifier.size(ADD_W_DP.dp, ADD_H_DP.dp).cornerRadius(16.dp))
             }
         }
     }

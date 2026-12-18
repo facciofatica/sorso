@@ -87,6 +87,12 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // nothing private in it
+            // The day's level as a bar, the notification's own little glass.
+            .setProgress(goal, total.coerceAtMost(goal), false)
+            .setOnlyAlertOnce(true)
+            // A reminder that nobody saw is stale by the next one.
+            .setTimeoutAfter(ReminderScheduler.INTERVAL_HOURS * 3_600_000L)
             .addAction(0, context.getString(R.string.added, mainFormat), action(context, ACTION_ADD))
             .addAction(0, context.getString(R.string.reminder_later), action(context, ACTION_LATER))
             .build()
@@ -100,20 +106,30 @@ class ReminderReceiver : BroadcastReceiver() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /** Gentle on purpose: no sound, one short buzz. The user can change it in Android settings. */
     private fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID)
         val channel = NotificationChannel(
             CHANNEL_ID,
             context.getString(R.string.reminder_channel),
             NotificationManager.IMPORTANCE_DEFAULT,
-        )
-        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        ).apply {
+            description = context.getString(R.string.reminder_channel_desc)
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 60)
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
     }
 
     companion object {
         const val ACTION_FIRE = "io.github.facciofatica.sorso.REMINDER_FIRE"
         const val ACTION_ADD = "io.github.facciofatica.sorso.REMINDER_ADD"
         const val ACTION_LATER = "io.github.facciofatica.sorso.REMINDER_LATER"
-        private const val CHANNEL_ID = "reminders"
+        private const val CHANNEL_ID = "gentle_reminders"
+        private const val OLD_CHANNEL_ID = "reminders"
         private const val NOTIFICATION_ID = 1
         private const val RECENT_MILLIS = 60 * 60_000L
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

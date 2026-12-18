@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets a test send the reminder from adb. Release keeps it private. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <receiver
+            android:name=".reminders.ReminderReceiver"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>
