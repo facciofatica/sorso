@@ -76,7 +76,8 @@ class HomeScreenshotTest {
         io.github.facciofatica.sorso.data.Sip(1, 1_766_041_800_000, 0, 150, "coffee", 120),
     )
 
-    private fun shootDrinks(name: String, dark: Boolean, colors: io.github.facciofatica.sorso.data.ColorTheme) {
+    private fun shootDrinks(name: String, dark: Boolean, colors: io.github.facciofatica.sorso.data.ColorTheme, sipsShown: List<io.github.facciofatica.sorso.data.Sip> = drinkSips) {
+        val drinkSips = sipsShown
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SorsoTheme(dark = dark, colors = colors) {
@@ -93,6 +94,8 @@ class HomeScreenshotTest {
     }
 
     @Test fun drinksLight() = shootDrinks("drinks_home_light", false, io.github.facciofatica.sorso.data.ColorTheme.Classic)
+    /** The last drink is a tea: the surface turns tea, the water below stays water. */
+    @Test fun drinksTeaOnTop() = shootDrinks("drinks_home_tea_top", false, io.github.facciofatica.sorso.data.ColorTheme.Classic, drinkSips.drop(1))
     @Test fun drinksDark() = shootDrinks("drinks_home_dark", true, io.github.facciofatica.sorso.data.ColorTheme.Classic)
     @Test fun drinksLavender() = shootDrinks("drinks_home_lavender", false, io.github.facciofatica.sorso.data.ColorTheme.Lavender)
 

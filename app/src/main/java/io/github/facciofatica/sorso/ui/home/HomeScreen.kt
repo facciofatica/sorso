@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -308,10 +309,18 @@ fun HomeScreen(
             val pb = if (reduceMotion) 0.3f else phaseBack
             rotate(degrees = tilt, pivot = Offset(size.width / 2f, surface)) {
                 drawWave(surface - 8.dp.toPx(), amp, wavelength, pb, palette.waveBack)
-                // When the last drink is not water, the surface is that drink too.
-                val crest = bands.lastOrNull()?.takeIf { it.to >= 0.999f }?.let { Color(it.drink.color) } ?: palette.water
-                drawWave(surface, amp, wavelength, pf, crest)
-                drawDrinkBands(bands, surface + amp + 2.dp.toPx(), screenHeight + surfaceOffset, bandLabels, palette)
+                drawWave(surface, amp, wavelength, pf, palette.water)
+                val bandsTop = surface + amp + 2.dp.toPx()
+                val bandsBottom = screenHeight + surfaceOffset
+                // When the last drink is not water, the surface is that drink too: the wave is redrawn in its
+                // colour, but only down to where that layer ends, so the water below keeps its own colour.
+                bands.lastOrNull()?.takeIf { it.to >= 0.999f }?.let { topBand ->
+                    val end = bandsBottom - topBand.from * (bandsBottom - bandsTop)
+                    clipRect(left = -size.width, top = -size.height, right = size.width * 2, bottom = end) {
+                        drawWave(surface, amp, wavelength, pf, Color(topBand.drink.color))
+                    }
+                }
+                drawDrinkBands(bands, bandsTop, bandsBottom, bandLabels, palette)
                 if (sheen.value > 0f) drawSheen(surface, sheen.value)
             }
             ripples.forEach { r ->
@@ -763,7 +772,8 @@ private fun DrawScope.drawDrinkBands(
         val y2 = bottom - b.from * height
         drawRect(Color(b.drink.color), Offset(-extra, y1), Size(size.width + extra * 2, y2 - y1))
         // A thin seam keeps two coloured layers apart.
-        drawRect(palette.water.copy(alpha = 0.35f), Offset(-extra, y1), Size(size.width + extra * 2, 1.dp.toPx()))
+        // (The top layer meets the wave of its own colour: no seam there.)
+        if (b.to < 0.999f) drawRect(palette.water.copy(alpha = 0.35f), Offset(-extra, y1), Size(size.width + extra * 2, 1.dp.toPx()))
         val label = labels.getOrNull(i) ?: return@forEachIndexed
         // Not under the tiles at the bottom, where the tag would collide with them.
         if (y2 - y1 >= minLabel && (y1 + y2) / 2f < size.height - 230.dp.toPx()) {
