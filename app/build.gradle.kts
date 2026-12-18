@@ -22,6 +22,9 @@ android {
 
     buildTypes {
         release {
+            // Until the Play Store key exists, test builds are signed with the local debug key.
+            // Replace with the real release signing config before publishing.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
