@@ -38,7 +38,7 @@ import io.github.facciofatica.sorso.ui.theme.SorsoTheme
 import kotlinx.coroutines.launch
 
 /** In page order, left to right. */
-enum class Screen { Settings, Home, Streak }
+enum class Screen { Settings, Home, Streak, Stats }
 
 class MainActivity : ComponentActivity() {
     override fun onStop() {
@@ -99,7 +99,9 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun Screens(vm: HomeViewModel) {
     val reduceMotion = rememberReduceMotion()
-    val pager = rememberPagerState(initialPage = Screen.Home.ordinal) { Screen.entries.size }
+    val supporterNow = vm.settings.collectAsStateWithLifecycle().value?.supporter == true
+    // The statistics page sits right of the streak and exists only with Sostenitore.
+    val pager = rememberPagerState(initialPage = Screen.Home.ordinal) { if (supporterNow) Screen.entries.size else Screen.Stats.ordinal }
     val scope = rememberCoroutineScope()
     val go: (Screen) -> Unit = { target ->
         scope.launch {
@@ -112,7 +114,7 @@ private fun Screens(vm: HomeViewModel) {
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { if (it == Screen.Home.ordinal) visit++ }
     }
-    BackHandler(enabled = pager.currentPage != Screen.Home.ordinal) { go(Screen.Home) }
+    BackHandler(enabled = pager.currentPage != Screen.Home.ordinal) { go(if (pager.currentPage == Screen.Stats.ordinal) Screen.Streak else Screen.Home) }
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as SorsoApp
     val activity = androidx.activity.compose.LocalActivity.current
     val appSettings by vm.settings.collectAsStateWithLifecycle()
@@ -148,6 +150,17 @@ private fun Screens(vm: HomeViewModel) {
                     onBack = { go(Screen.Home) },
                     supporter = isSupporter,
                     onOpenSupporter = { showSupporter = true },
+                    onOpenStats = { go(Screen.Stats) },
+                )
+            }
+            Screen.Stats -> key(visit) {
+                val stats by vm.streak.collectAsStateWithLifecycle()
+                val sips by vm.statsSips.collectAsStateWithLifecycle()
+                io.github.facciofatica.sorso.ui.stats.StatsScreen(
+                    stats = stats,
+                    sips = sips,
+                    dayEndHour = appSettings?.dayEndHour ?: io.github.facciofatica.sorso.data.DayClock.DEFAULT_DAY_END_HOUR,
+                    onBack = { go(Screen.Streak) },
                 )
             }
             Screen.Settings -> key(visit) {

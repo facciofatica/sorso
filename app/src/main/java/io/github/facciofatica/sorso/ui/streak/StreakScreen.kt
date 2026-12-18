@@ -76,6 +76,7 @@ fun StreakScreen(
     onBack: () -> Unit,
     supporter: Boolean = false,
     onOpenSupporter: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     Column(
@@ -108,7 +109,7 @@ fun StreakScreen(
         Spacer(Modifier.height(32.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
         Spacer(Modifier.height(32.dp))
-        LongStats(stats, supporter, palette, onOpenSupporter)
+        LongStats(supporter, palette, onOpenSupporter, onOpenStats)
     }
 }
 

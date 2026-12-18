@@ -39,7 +39,7 @@ enum class HomeSide { Left, Right }
  * The pages sit beside the main screen (swipe or tap), so the "Home" pill points towards it.
  */
 @Composable
-fun BackHeader(palette: SorsoPalette, homeIs: HomeSide, onBack: () -> Unit) {
+fun BackHeader(palette: SorsoPalette, homeIs: HomeSide, onBack: () -> Unit, label: String? = null) {
     Row(
         Modifier.fillMaxWidth().height(44.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -67,9 +67,10 @@ fun BackHeader(palette: SorsoPalette, homeIs: HomeSide, onBack: () -> Unit) {
                     modifier = Modifier.size(16.dp).rotate(if (homeIs == HomeSide.Left) 90f else -90f),
                 )
             }
+            val text = label ?: stringResource(R.string.back_home)
             val label = @Composable {
                 BasicText(
-                    stringResource(R.string.back_home),
+                    text,
                     style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.page),
                 )
             }

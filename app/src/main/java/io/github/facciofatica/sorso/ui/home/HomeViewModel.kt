@@ -90,6 +90,11 @@ class HomeViewModel(
         .flatMapLatest { repository.sipsFor(it.toEpochDay()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Two years of sips for the statistics page (hours, drinks, the time the goal is reached). */
+    val statsSips: StateFlow<List<io.github.facciofatica.sorso.data.Sip>> = days
+        .flatMapLatest { repository.sipsSince(it.toEpochDay() - 730) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Adds a drink and hands back its id, so the toast can undo exactly this one. */
     fun add(ml: Int, drink: io.github.facciofatica.sorso.data.Drink, onAdded: (Long) -> Unit) {
         val now = System.currentTimeMillis()

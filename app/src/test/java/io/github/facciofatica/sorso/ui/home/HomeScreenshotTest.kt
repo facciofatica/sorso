@@ -200,11 +200,56 @@ class HomeScreenshotTest {
         io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true, onBack = {}, supporter = true)
     }
 
-    @Test fun longStatsOnly() = shootPage("long_stats_light", dark = false) {
-        Column(Modifier.fillMaxSize().background(io.github.facciofatica.sorso.ui.theme.CartaCobalto.background).padding(28.dp)) {
-            io.github.facciofatica.sorso.ui.streak.LongStats(sampleStreak(), true, io.github.facciofatica.sorso.ui.theme.CartaCobalto) {}
+    /** About 60 days of made-up sips: water mostly in the afternoon, a coffee most mornings, tea some days. */
+    private fun statsSample(days: Int): Pair<io.github.facciofatica.sorso.data.StreakStats, List<io.github.facciofatica.sorso.data.Sip>> {
+        val today = LocalDate.of(2026, 12, 18)
+        val zone = java.time.ZoneId.systemDefault()
+        val rnd = java.util.Random(7)
+        var id = 1L
+        val sips = mutableListOf<io.github.facciofatica.sorso.data.Sip>()
+        for (back in days - 1 downTo 0) {
+            val date = today.minusDays(back.toLong())
+            val day = date.toEpochDay()
+            fun at(h: Int, m: Int) = date.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+            val plan = mutableListOf(
+                Triple(8, "coffee", 150), Triple(10, "water", 250), Triple(13, "water", 500),
+                Triple(15, "water", 330), Triple(17, "water", 250), Triple(19, "water", 500),
+            )
+            if (date.dayOfWeek == java.time.DayOfWeek.TUESDAY) plan += Triple(21, "water", 500)
+            if (rnd.nextInt(3) == 0) plan += Triple(16, "tea", 300)
+            if (rnd.nextInt(4) == 0) plan.removeAt(rnd.nextInt(plan.size))
+            if (back == 0) plan.retainAll { it.first <= 15 }
+            plan.forEach { (h, d, ml) ->
+                val counted = io.github.facciofatica.sorso.data.Drink.of(d).counted(ml, false)
+                sips += io.github.facciofatica.sorso.data.Sip(id++, at(h, rnd.nextInt(50)), day, ml, d, counted)
+            }
         }
+        val totals = sips.groupBy { it.day }.map { (d, l) -> io.github.facciofatica.sorso.data.DayTotal(d, l.sumOf { it.counted }) }
+        return io.github.facciofatica.sorso.data.computeStreak(totals, emptyList(), today.toEpochDay()) to sips
     }
+
+    private fun shootStats(name: String, dark: Boolean, days: Int, period: io.github.facciofatica.sorso.data.StatsPeriod) {
+        val (stats, sips) = statsSample(days)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SorsoTheme(dark = dark) {
+                io.github.facciofatica.sorso.ui.stats.StatsScreen(stats, sips, 3, onBack = {}, initialPeriod = period)
+            }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        // The whole page, not only the screen: render it tall.
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Config(sdk = [36], qualifiers = "it-w390dp-h2300dp-xxhdpi")
+    @Test fun statsMonthLight() = shootStats("stats_month_light", false, 60, io.github.facciofatica.sorso.data.StatsPeriod.Month)
+    @Config(sdk = [36], qualifiers = "it-w390dp-h2300dp-xxhdpi")
+    @Test fun statsWeekDark() = shootStats("stats_week_dark", true, 60, io.github.facciofatica.sorso.data.StatsPeriod.Week)
+    @Config(sdk = [36], qualifiers = "it-w390dp-h2300dp-xxhdpi")
+    @Test fun statsYearLight() = shootStats("stats_year_light", false, 200, io.github.facciofatica.sorso.data.StatsPeriod.Year)
+    @Config(sdk = [36], qualifiers = "it-w390dp-h2300dp-xxhdpi")
+    @Test fun statsNewUser() = shootStats("stats_new_light", false, 5, io.github.facciofatica.sorso.data.StatsPeriod.Month)
 
     @Test fun supporterSheet() = shootSheet("supporter_light", dark = false) {
         io.github.facciofatica.sorso.ui.supporter.SupporterSheet(
