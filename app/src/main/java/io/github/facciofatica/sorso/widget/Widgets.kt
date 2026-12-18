@@ -52,12 +52,19 @@ private fun Wordmark(size: Int = 14) {
 }
 
 @Composable
-private fun AddButton(ml: Int, label: String, highlighted: Boolean, modifier: GlanceModifier) {
+private fun AddButton(
+    ml: Int,
+    label: String,
+    highlighted: Boolean,
+    modifier: GlanceModifier,
+    background: androidx.glance.unit.ColorProvider = if (highlighted) WidgetColors.accent else WidgetColors.paper,
+    content: androidx.glance.unit.ColorProvider = if (highlighted) WidgetColors.onAccent else WidgetColors.ink,
+) {
     val context = LocalContext.current
     Box(
         modifier
             .cornerRadius(18.dp)
-            .background(if (highlighted) WidgetColors.accent else WidgetColors.paper)
+            .background(background)
             .clickable(actionRunCallback<AddWaterAction>(AddWaterAction.params(ml)))
             .semantics { contentDescription = context.getString(R.string.add_ml, ml) },
         contentAlignment = Alignment.Center,
@@ -65,7 +72,7 @@ private fun AddButton(ml: Int, label: String, highlighted: Boolean, modifier: Gl
         Text(
             label,
             style = TextStyle(
-                color = if (highlighted) WidgetColors.onAccent else WidgetColors.ink,
+                color = content,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             ),
@@ -124,7 +131,10 @@ class LevelWidget : GlanceAppWidget() {
                             ),
                         )
                     }
-                    AddButton(main, "+", highlighted = true, modifier = GlanceModifier.size(40.dp))
+                    AddButton(
+                        main, "+", highlighted = true, modifier = GlanceModifier.size(40.dp),
+                        background = WidgetColors.plus, content = WidgetColors.onPlus,
+                    )
                 }
             }
         }

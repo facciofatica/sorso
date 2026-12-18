@@ -81,6 +81,9 @@ internal object WidgetColors {
     val accent = ColorProvider(day = Color(0xFF2340E8), night = Color(0xFFE4FF5C))
     val onAccent = ColorProvider(day = Color.White, night = Color(0xFF06141B))
     val line = ColorProvider(day = Color(0x24111111), night = Color(0x24FFFFFF))
+    /** The + of the level widget sits on the water: paper in light, lime in dark, never water on water. */
+    val plus = ColorProvider(day = Color(0xFFF1ECE2), night = Color(0xFFE4FF5C))
+    val onPlus = ColorProvider(day = Color(0xFF111111), night = Color(0xFF06141B))
     val dot = ColorProvider(day = Color(0xFF2340E8), night = Color(0xFFE4FF5C))
 }
 
