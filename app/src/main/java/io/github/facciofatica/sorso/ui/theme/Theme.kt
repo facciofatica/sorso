@@ -65,7 +65,8 @@ val CartaCobalto = SorsoPalette(
     drop = Color(0xFF2340E8),
     content = Color.White,
     contentUsesDifference = true,
-    accentDot = Color.White,
+    // Drawn in "difference": over the paper this comes out as the cobalt dot of the other pages.
+    accentDot = Color(0xFFCEAC00),
     tile = Color(0xFF111111),
     tileContent = Color(0xFFF1ECE2),
     tileBorder = Color.Transparent,
