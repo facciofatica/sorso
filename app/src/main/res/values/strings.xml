@@ -122,6 +122,18 @@
     <string name="drink_coffee">Caffè</string>
     <string name="drink_milk">Latte</string>
     <string name="drink_juice">Succo</string>
+    <string name="drink_sparkling">Frizzante</string>
+    <string name="drink_herbal">Tisana</string>
+    <string name="drink_sport">Sport</string>
+    <string name="size_espresso">tazzina</string>
+    <string name="size_cup">tazza</string>
+    <string name="size_mug">mug</string>
+    <string name="what_did_you_drink">Cosa hai bevuto?</string>
+    <string name="add_drink">Aggiungi %1$s</string>
+    <string name="add_counts">%1$s · conta %2$d ml</string>
+    <string name="sip_counts">conta %1$d ml</string>
+    <string name="real_hydration_title">Idratazione reale</string>
+    <string name="real_hydration_note" formatted="false">Caffè, tè e le altre bevande contano un po\' meno della loro quantità: il caffè l\'80%, il tè il 90%. Valori indicativi, non un consiglio medico. Vale per i sorsi che aggiungi da ora in poi.</string>
     <string name="quick_add_note_supporter">Sono i tre pulsanti della schermata principale e dei widget. Tocca un valore per cambiare quantità e bevanda.</string>
     <string name="reminder_every">Ogni</string>
     <plurals name="every_hours">

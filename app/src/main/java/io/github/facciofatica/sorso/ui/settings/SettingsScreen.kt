@@ -188,6 +188,12 @@ fun SettingsScreen(
             }
         }
         Note(stringResource(if (settings.supporter) R.string.quick_add_note_supporter else R.string.quick_add_note), palette)
+        if (settings.supporter) {
+            SwitchRow(stringResource(R.string.real_hydration_title), settings.realHydrationOn, palette) { on ->
+                onUpdate { it.copy(realHydrationOn = on) }
+            }
+            Note(stringResource(R.string.real_hydration_note), palette)
+        }
 
         Section(stringResource(R.string.section_reminders), palette)
         SwitchRow(stringResource(R.string.remind_me), settings.remindersOn, palette, onChange = { setReminders(it) })

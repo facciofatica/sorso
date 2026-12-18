@@ -13,7 +13,12 @@ data class Sip(
     val ml: Int,
     /** A [Drink] key; older rows are water. */
     @androidx.room.ColumnInfo(defaultValue = "water") val drink: String = Drink.Water.key,
+    /** What the sip adds to the day: [ml], or less with "Idratazione reale". Fixed when the sip is added. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val counted: Int = ml,
 )
+
+/** One drink's share of a period. */
+data class DrinkTotal(val drink: String, val ml: Int)
 
 /** The daily goal valid from [fromDay] on. Keeping the history lets the streak use the goal of each day. */
 @Entity(tableName = "goals")

@@ -17,8 +17,10 @@ class WaterRepository(private val dao: SorsoDao) {
     /** The new goal counts from [fromDay] on; earlier days keep the goal they had. */
     suspend fun setGoal(ml: Int, fromDay: Long) = dao.setGoal(GoalChange(fromDay, ml))
 
-    suspend fun add(ml: Int, atMillis: Long, day: Long, drink: Drink = Drink.Water): Long =
-        dao.insert(Sip(atMillis = atMillis, day = day, ml = ml, drink = drink.key))
+    suspend fun add(ml: Int, atMillis: Long, day: Long, drink: Drink = Drink.Water, realHydration: Boolean = false): Long =
+        dao.insert(Sip(atMillis = atMillis, day = day, ml = ml, drink = drink.key, counted = drink.counted(ml, realHydration)))
+
+    fun sipsSince(fromDay: Long): Flow<List<Sip>> = dao.sipsSince(fromDay)
 
     suspend fun remove(id: Long) = dao.delete(id)
 

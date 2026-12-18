@@ -75,6 +75,9 @@ object SorsoIcons {
     val Tea = line("Tea", "M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z", "M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5", "M10.5 3v6", "M9 5h3")
     val Coffee = line("Coffee", "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z", "M16 10h1.5a2.5 2.5 0 0 1 0 5H15.5", "M3 21h16", "M9 3.5c-.8 1 .8 1.8 0 3", "M12.5 3.5c-.8 1 .8 1.8 0 3")
     val Milk = line("Milk", "M8 2h8v3l2 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V9l2-4z", "M6 9h12", "M8 5h8")
+    val Sparkling = line("Sparkling", "M6 2h12l-1.4 20H7.4z", "M6.6 10h10.8", "M11 15.5v.01", "M13.5 13v.01", "M12.5 18.5v.01")
+    val Herbal = line("Herbal", "M4 10h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z", "M17 11.5h1.5a2.5 2.5 0 0 1 0 5H16.5", "M8 7c0-2.5 2-4.5 5-4.5 0 2.5-2 4.5-5 4.5z", "M8 7l2.5-2.5")
+    val Sport = line("Sport", "M9 1.5h6", "M10 1.5v3h4v-3", "M8 4.5h8l1 4v12.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8.5z", "M7 12h10")
     val Juice = line("Juice", "M6 6h12l-1.4 16H7.4z", "M6.4 11h11.2", "M13 6l3-4.5h3")
 
     fun forDrink(drink: io.github.facciofatica.sorso.data.Drink, ml: Int): ImageVector = when (drink) {
@@ -83,6 +86,9 @@ object SorsoIcons {
         io.github.facciofatica.sorso.data.Drink.Coffee -> Coffee
         io.github.facciofatica.sorso.data.Drink.Milk -> Milk
         io.github.facciofatica.sorso.data.Drink.Juice -> Juice
+        io.github.facciofatica.sorso.data.Drink.Sparkling -> Sparkling
+        io.github.facciofatica.sorso.data.Drink.Herbal -> Herbal
+        io.github.facciofatica.sorso.data.Drink.Sport -> Sport
     }
 
     fun forMl(ml: Int): ImageVector = when {

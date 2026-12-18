@@ -121,6 +121,18 @@
     <string name="drink_coffee">Coffee</string>
     <string name="drink_milk">Milk</string>
     <string name="drink_juice">Juice</string>
+    <string name="drink_sparkling">Sparkling</string>
+    <string name="drink_herbal">Herbal tea</string>
+    <string name="drink_sport">Sports drink</string>
+    <string name="size_espresso">espresso</string>
+    <string name="size_cup">cup</string>
+    <string name="size_mug">mug</string>
+    <string name="what_did_you_drink">What did you drink?</string>
+    <string name="add_drink">Add %1$s</string>
+    <string name="add_counts">%1$s · counts %2$d ml</string>
+    <string name="sip_counts">counts %1$d ml</string>
+    <string name="real_hydration_title">Real hydration</string>
+    <string name="real_hydration_note" formatted="false">Coffee, tea and the other drinks count a little less than their amount: coffee 80%, tea 90%. Rough values, not medical advice. It applies to the drinks you add from now on.</string>
     <string name="quick_add_note_supporter">The three buttons on the main screen and in the widgets. Tap one to change the amount and the drink.</string>
     <string name="reminder_every">Every</string>
     <plurals name="every_hours">

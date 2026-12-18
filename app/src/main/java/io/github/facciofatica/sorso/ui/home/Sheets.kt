@@ -4,6 +4,9 @@ import android.view.HapticFeedbackConstants
 import io.github.facciofatica.sorso.data.Drink
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -134,11 +137,13 @@ fun OtherAmountSheet(
     onDismiss: () -> Unit,
     onAdd: (Int, Drink) -> Unit,
     title: String = stringResource(R.string.other_amount),
-    buttonLabel: @Composable (Int) -> String = { stringResource(R.string.add_ml, it) },
+    buttonLabel: (@Composable (Int) -> String)? = null,
     showQuickAmounts: Boolean = true,
     /** Sostenitore: choose what you drank, not only how much. */
     showDrinks: Boolean = false,
     initialDrink: Drink = Drink.Water,
+    /** "Idratazione reale": the button says how much the drink counts. */
+    realHydration: Boolean = false,
 ) {
     var value by remember { mutableFloatStateOf(initialMl.toFloat()) }
     var drink by remember { mutableStateOf(initialDrink) }
@@ -147,6 +152,14 @@ fun OtherAmountSheet(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(title, Modifier.weight(1f), style = title(palette))
             CloseButton(palette, close)
+        }
+        if (showDrinks) {
+            Spacer(Modifier.height(18.dp))
+            DrinkPicker(palette, drink) {
+                // Each drink brings its own sizes: a coffee starts from a cup, not from 330 ml.
+                if (it != drink && showQuickAmounts) value = it.sizes[1].toFloat()
+                drink = it
+            }
         }
         Spacer(Modifier.height(22.dp))
         Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {
@@ -169,10 +182,6 @@ fun OtherAmountSheet(
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = palette.sheetContent),
             )
         }
-        if (showDrinks) {
-            Spacer(Modifier.height(18.dp))
-            DrinkPicker(palette, drink) { drink = it }
-        }
         Spacer(Modifier.height(22.dp))
         Ruler(value = value, onValueChange = { value = it }, palette = palette)
         if (showQuickAmounts) Spacer(Modifier.height(22.dp))
@@ -180,8 +189,10 @@ fun OtherAmountSheet(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
-            QuickAmounts.forEach { amount ->
+            val amounts = if (showDrinks) drink.sizes else QuickAmounts
+            amounts.forEachIndexed { i, amount ->
                 val selected = amount == ml
+                val name = sizeName(drink, i)
                 Box(
                     Modifier
                         .height(40.dp)
@@ -193,7 +204,7 @@ fun OtherAmountSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(
-                        stringResource(R.string.ml_value, amount),
+                        if (showDrinks && name != null) "$name · $amount" else stringResource(R.string.ml_value, amount),
                         style = TextStyle(
                             fontFamily = Bricolage,
                             fontWeight = FontWeight.Bold,
@@ -217,8 +228,14 @@ fun OtherAmountSheet(
                 },
             contentAlignment = Alignment.Center,
         ) {
+            val base = when {
+                buttonLabel != null -> buttonLabel(ml)
+                showDrinks && drink != Drink.Water -> stringResource(R.string.add_drink, drinkName(drink).lowercase())
+                else -> stringResource(R.string.add_ml, ml)
+            }
+            val counted = drink.counted(ml, realHydration)
             BasicText(
-                buttonLabel(ml),
+                if (buttonLabel == null && counted != ml) stringResource(R.string.add_counts, base, counted) else base,
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = palette.accentContent),
             )
         }
@@ -303,6 +320,10 @@ fun TodaySipsSheet(
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.sheetContent),
             )
         }
+        if (sips.any { Drink.of(it.drink) != Drink.Water }) {
+            Spacer(Modifier.height(14.dp))
+            DrinkBreakdown(palette, sips)
+        }
         Spacer(Modifier.height(16.dp))
         if (sips.isEmpty()) {
             BasicText(
@@ -378,33 +399,94 @@ fun drinkName(drink: Drink): String = stringResource(
         Drink.Coffee -> R.string.drink_coffee
         Drink.Milk -> R.string.drink_milk
         Drink.Juice -> R.string.drink_juice
+        Drink.Sparkling -> R.string.drink_sparkling
+        Drink.Herbal -> R.string.drink_herbal
+        Drink.Sport -> R.string.drink_sport
     },
 )
 
+/** Coffee comes in cups, not in millilitres. */
+@Composable
+private fun sizeName(drink: Drink, index: Int): String? = when (drink) {
+    Drink.Coffee -> stringResource(listOf(R.string.size_espresso, R.string.size_cup, R.string.size_mug)[index])
+    else -> null
+}
+
+/** The colour of a drink in the glass: water follows the palette, the others are fixed. */
+fun drinkColor(drink: Drink, palette: SorsoPalette): Color = if (drink == Drink.Water) palette.water else Color(drink.color)
+
+/** Eight drinks in two rows of four: a coloured dot, the icon and the name. */
 @Composable
 fun DrinkPicker(palette: SorsoPalette, selected: Drink, onSelect: (Drink) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Drink.entries.forEach { d ->
-            val on = d == selected
-            Row(
-                Modifier
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (on) palette.accent else Color.Transparent)
-                    .border(1.5.dp, if (on) Color.Transparent else palette.sheetLine, RoundedCornerShape(20.dp))
-                    .clickable(role = Role.RadioButton) { onSelect(d) }
-                    .padding(start = 10.dp, end = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(SorsoIcons.forDrink(d, 250), if (on) palette.accentContent else palette.sheetContent, Modifier.size(17.dp, 18.dp))
-                Spacer(Modifier.size(6.dp))
-                BasicText(
-                    drinkName(d),
-                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (on) palette.accentContent else palette.sheetContent),
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Drink.entries.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { d ->
+                    val on = d == selected
+                    val name = drinkName(d)
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .height(64.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (on) palette.sheetChip else Color.Transparent)
+                            .border(if (on) 2.dp else 1.dp, if (on) palette.sheetContent else palette.sheetLine, RoundedCornerShape(16.dp))
+                            .clickable(role = Role.RadioButton) { onSelect(d) }
+                            .semantics { contentDescription = name }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Box(contentAlignment = Alignment.BottomEnd) {
+                            Icon(SorsoIcons.forDrink(d, 250), palette.sheetContent, Modifier.size(20.dp, 22.dp))
+                            Box(
+                                Modifier
+                                    .offset(x = 4.dp, y = 2.dp)
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(drinkColor(d, palette))
+                                    .border(1.5.dp, palette.sheet, CircleShape),
+                            )
+                        }
+                        BasicText(
+                            name,
+                            maxLines = 1,
+                            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = palette.sheetContent, textAlign = TextAlign.Center),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Today in one bar: how much of each drink, in the order of the list below. */
+@Composable
+private fun DrinkBreakdown(palette: SorsoPalette, sips: List<Sip>) {
+    val byDrink = sips.groupBy { Drink.of(it.drink) }.mapValues { (_, l) -> l.sumOf { it.ml } }
+        .toList().sortedBy { it.first.ordinal }
+    val total = byDrink.sumOf { it.second }.coerceAtLeast(1)
+    Column {
+        Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))) {
+            byDrink.forEach { (d, ml) ->
+                Box(Modifier.weight(ml.toFloat() / total).fillMaxHeight().background(drinkColor(d, palette)))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            byDrink.forEach { (d, ml) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(drinkColor(d, palette)))
+                    Spacer(Modifier.size(6.dp))
+                    BasicText(
+                        "${drinkName(d)} $ml",
+                        style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = palette.sheetMuted),
+                    )
+                }
             }
         }
     }
@@ -424,6 +506,15 @@ private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(SorsoIcons.forDrink(Drink.of(sip.drink), sip.ml), palette.sheetContent, Modifier.size(20.dp, 22.dp))
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(3.dp)
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(drinkColor(Drink.of(sip.drink), palette))
+                        .border(1.5.dp, palette.sheetChip, CircleShape),
+                )
             }
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
@@ -432,8 +523,13 @@ private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip
                     style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = palette.sheetContent),
                 )
                 val drink = Drink.of(sip.drink)
+                val parts = buildList {
+                    add(time)
+                    if (drink != Drink.Water) add(drinkName(drink))
+                    if (sip.counted in 1 until sip.ml) add(stringResource(R.string.sip_counts, sip.counted))
+                }
                 BasicText(
-                    if (drink == Drink.Water) time else "$time · ${drinkName(drink)}",
+                    parts.joinToString(" · "),
                     style = TextStyle(fontFamily = Bricolage, fontSize = 13.sp, color = palette.sheetMuted),
                 )
             }

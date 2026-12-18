@@ -15,7 +15,7 @@ interface SorsoDao {
     @Query("DELETE FROM sips WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("SELECT COALESCE(SUM(ml), 0) FROM sips WHERE day = :day")
+    @Query("SELECT COALESCE(SUM(counted), 0) FROM sips WHERE day = :day")
     fun totalFor(day: Long): Flow<Int>
 
     @Query("SELECT * FROM sips WHERE day = :day ORDER BY atMillis DESC")
@@ -24,11 +24,15 @@ interface SorsoDao {
     @Query("SELECT ml FROM goals WHERE fromDay <= :day ORDER BY fromDay DESC LIMIT 1")
     fun goalFor(day: Long): Flow<Int?>
 
-    @Query("SELECT day, SUM(ml) AS total FROM sips GROUP BY day ORDER BY day")
+    @Query("SELECT day, SUM(counted) AS total FROM sips GROUP BY day ORDER BY day")
     fun dayTotals(): Flow<List<DayTotal>>
 
     @Query("SELECT * FROM goals ORDER BY fromDay")
     fun goals(): Flow<List<GoalChange>>
+
+    /** For the statistics: every sip from [fromDay] on (a year is a few thousand rows). */
+    @Query("SELECT * FROM sips WHERE day >= :fromDay ORDER BY atMillis")
+    fun sipsSince(fromDay: Long): Flow<List<Sip>>
 
     @Query("SELECT MAX(atMillis) FROM sips")
     suspend fun lastSipAt(): Long?

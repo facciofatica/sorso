@@ -392,6 +392,9 @@ object WidgetRenderer {
         io.github.facciofatica.sorso.data.Drink.Coffee -> context.getString(R.string.drink_coffee)
         io.github.facciofatica.sorso.data.Drink.Milk -> context.getString(R.string.drink_milk)
         io.github.facciofatica.sorso.data.Drink.Juice -> context.getString(R.string.drink_juice)
+        io.github.facciofatica.sorso.data.Drink.Sparkling -> context.getString(R.string.drink_sparkling)
+        io.github.facciofatica.sorso.data.Drink.Herbal -> context.getString(R.string.drink_herbal)
+        io.github.facciofatica.sorso.data.Drink.Sport -> context.getString(R.string.drink_sport)
     }.lowercase()
 
     /** Flattens the layers with one theme's colours: for previews and tests. */

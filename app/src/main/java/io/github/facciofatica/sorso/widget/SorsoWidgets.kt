@@ -91,7 +91,7 @@ class AddWaterAction : ActionCallback {
         val app = context.applicationContext as SorsoApp
         val settings = app.settings.current()
         val now = System.currentTimeMillis()
-        app.repository.add(ml, now, DayClock(settings.dayEndHour).dayOf(now), drink)
+        app.repository.add(ml, now, DayClock(settings.dayEndHour).dayOf(now), drink, settings.realHydration)
         SorsoWidgets.refresh(context)
     }
 

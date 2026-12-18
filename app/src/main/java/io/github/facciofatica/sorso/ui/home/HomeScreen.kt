@@ -95,6 +95,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -135,6 +137,7 @@ fun HomeRoute(
         formats = settings?.formats ?: listOf(150, 250, 500),
         drinks = settings?.drinks ?: List(3) { Drink.Water },
         supporter = settings?.supporter == true,
+        realHydration = settings?.realHydration == true,
         state = state,
         sips = sips,
         streakDays = streak.current,
@@ -150,7 +153,7 @@ private data class Format(val ml: Int, val drink: Drink, val icon: ImageVector, 
 private fun formatsOf(mls: List<Int>, drinks: List<Drink>) =
     mls.mapIndexed { i, ml -> Format(ml, drinks[i], SorsoIcons.forDrink(drinks[i], ml), highlighted = i == 1) }
 
-private class Drop(val x: Float, val startY: Float) {
+private class Drop(val x: Float, val startY: Float, val color: Color? = null) {
     val fall = Animatable(0f)
 }
 
@@ -170,6 +173,7 @@ fun HomeScreen(
     formats: List<Int> = listOf(150, 250, 500),
     drinks: List<Drink> = List(3) { Drink.Water },
     supporter: Boolean = false,
+    realHydration: Boolean = false,
     onOpenStreak: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
@@ -247,7 +251,7 @@ fun HomeScreen(
         if (reduceMotion || screenHeight == 0f) return
         val startX = from?.center?.x ?: (tileBounds[1]?.center?.x ?: 0f)
         val startY = from?.top?.minus(with(density) { 14.dp.toPx() }) ?: with(density) { 120.dp.toPx() }
-        val drop = Drop(x = startX, startY = startY)
+        val drop = Drop(x = startX, startY = startY, color = if (drink == Drink.Water) null else Color(drink.color))
         drops += drop
         dropsInFlight++
         scope.launch {
@@ -294,6 +298,8 @@ fun HomeScreen(
             waterPath(tone.width, surfaceY(), waveAmp * (1f + 1.4f * bump.value), with(density) { 200.dp.toPx() }, if (reduceMotion) 0f else phaseFront, tilt)
         }
 
+        val bands = remember(sips) { drinkBands(sips) }
+        val bandLabels = rememberDrinkBandLabels(bands)
         Canvas(Modifier.fillMaxSize()) {
             val surface = surfaceY()
             val amp = waveAmp * (1f + 1.4f * bump.value)
@@ -303,6 +309,7 @@ fun HomeScreen(
             rotate(degrees = tilt, pivot = Offset(size.width / 2f, surface)) {
                 drawWave(surface - 8.dp.toPx(), amp, wavelength, pb, palette.waveBack)
                 drawWave(surface, amp, wavelength, pf, palette.water)
+                drawDrinkBands(bands, surface + amp + 2.dp.toPx(), screenHeight + surfaceOffset, bandLabels, palette)
                 if (sheen.value > 0f) drawSheen(surface, sheen.value)
             }
             ripples.forEach { r ->
@@ -319,7 +326,7 @@ fun HomeScreen(
                 val p = d.fall.value
                 val y = d.startY + (surface - d.startY) * p
                 val alpha = (p / 0.15f).coerceAtMost(1f)
-                drawDrop(Offset(d.x, y), palette.drop.copy(alpha = alpha))
+                drawDrop(Offset(d.x, y), (d.color ?: palette.drop).copy(alpha = alpha))
             }
         }
 
@@ -473,6 +480,8 @@ fun HomeScreen(
             initialMl = lastOtherMl,
             onDismiss = { showOtherAmount = false },
             showDrinks = supporter,
+            realHydration = realHydration,
+            title = if (supporter) stringResource(R.string.what_did_you_drink) else stringResource(R.string.other_amount),
             onAdd = { ml, drink ->
                 lastOtherMl = ml
                 add(ml, drink, from = null)
@@ -694,6 +703,69 @@ private fun Tile(
                 modifier = Modifier.padding(bottom = 3.dp),
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = fg.copy(alpha = 0.8f)),
             )
+        }
+    }
+}
+
+/** One stretch of the glass filled by the same drink, as fractions of today's total from the bottom. */
+private data class DrinkBand(val drink: Drink, val ml: Int, val from: Float, val to: Float)
+
+/** Today's sips stacked in the order they were drunk; neighbours of the same drink merge. */
+private fun drinkBands(sips: List<Sip>): List<DrinkBand> {
+    val ordered = sips.sortedBy { it.atMillis }
+    val total = ordered.sumOf { it.counted }.toFloat()
+    if (total <= 0f || ordered.all { Drink.of(it.drink) == Drink.Water }) return emptyList()
+    val out = mutableListOf<DrinkBand>()
+    var at = 0f
+    ordered.forEach { sip ->
+        val drink = Drink.of(sip.drink)
+        val next = at + sip.counted / total
+        val last = out.lastOrNull()
+        if (last != null && last.drink == drink) out[out.size - 1] = last.copy(ml = last.ml + sip.ml, to = next)
+        else out += DrinkBand(drink, sip.ml, at, next)
+        at = next
+    }
+    return out.filter { it.drink != Drink.Water }
+}
+
+/** Small "tè 300" tags drawn on the bands that are tall enough. */
+@Composable
+private fun rememberDrinkBandLabels(bands: List<DrinkBand>): List<androidx.compose.ui.text.TextLayoutResult> {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val names = bands.map { drinkName(it.drink) }
+    return remember(bands, names) {
+        bands.mapIndexed { i, b ->
+            val ink = if (Color(b.drink.color).luminance() > 0.45f) Color(0xFF111111) else Color(0xFFF1ECE2)
+            measurer.measure(
+                "${names[i].lowercase()} ${b.ml}",
+                TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = ink),
+            )
+        }
+    }
+}
+
+/** Coloured layers inside the water. Water's own stretches stay the theme's water. */
+private fun DrawScope.drawDrinkBands(
+    bands: List<DrinkBand>,
+    top: Float,
+    bottom: Float,
+    labels: List<androidx.compose.ui.text.TextLayoutResult>,
+    palette: SorsoPalette,
+) {
+    if (bands.isEmpty() || bottom <= top) return
+    val extra = size.width * 0.25f
+    val height = bottom - top
+    val minLabel = 26.dp.toPx()
+    bands.forEachIndexed { i, b ->
+        val y1 = bottom - b.to * height
+        val y2 = bottom - b.from * height
+        drawRect(Color(b.drink.color), Offset(-extra, y1), Size(size.width + extra * 2, y2 - y1))
+        // A thin seam keeps two coloured layers apart.
+        drawRect(palette.water.copy(alpha = 0.35f), Offset(-extra, y1), Size(size.width + extra * 2, 1.dp.toPx()))
+        val label = labels.getOrNull(i) ?: return@forEachIndexed
+        // Not under the tiles at the bottom, where the tag would collide with them.
+        if (y2 - y1 >= minLabel && (y1 + y2) / 2f < size.height - 230.dp.toPx()) {
+            drawText(label, topLeft = Offset(size.width - 28.dp.toPx() - label.size.width, y1 + (y2 - y1 - label.size.height) / 2f))
         }
     }
 }

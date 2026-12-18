@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [Sip::class, GoalChange::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
     // 1 -> 2: sips know what was drunk (water for every older sip).
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2)],
@@ -17,6 +17,14 @@ abstract class SorsoDatabase : RoomDatabase() {
 
     companion object {
         fun open(context: Context): SorsoDatabase =
-            Room.databaseBuilder(context, SorsoDatabase::class.java, "sorso.db").build()
+            Room.databaseBuilder(context, SorsoDatabase::class.java, "sorso.db").addMigrations(MIGRATION_2_3).build()
+
+        /** 2 -> 3: sips keep what they added to the day. Older sips added all of it. */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sips ADD COLUMN counted INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE sips SET counted = ml")
+            }
+        }
     }
 }

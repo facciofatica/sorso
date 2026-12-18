@@ -57,6 +57,8 @@ data class Settings(
     val reminderEveryMin: Int = 120,
     /** Sostenitore bought: a copy of what Google Play says, so the app works offline and starts fast. */
     val supporter: Boolean = false,
+    /** "Idratazione reale": coffee, tea… count for less than their amount. Off by default. */
+    val realHydrationOn: Boolean = false,
 ) {
     val mainFormat: Int get() = formats[1]
     val mainDrink: Drink get() = drinks[1]
@@ -66,6 +68,7 @@ data class Settings(
     val effectiveColors: ColorTheme get() = if (supporter) colors else ColorTheme.Classic
     val effectiveIcon: AppIcon get() = if (supporter) icon else AppIcon.Classic
     val reminderEvery: Int get() = if (supporter) reminderEveryMin else 120
+    val realHydration: Boolean get() = supporter && realHydrationOn
 }
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -87,6 +90,7 @@ class SettingsStore(private val context: Context) {
         val icon = stringPreferencesKey("icon")
         val reminderEvery = intPreferencesKey("reminder_every")
         val supporter = booleanPreferencesKey("supporter")
+        val realHydration = booleanPreferencesKey("real_hydration")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { it.toSettings() }
@@ -113,6 +117,7 @@ class SettingsStore(private val context: Context) {
             icon = this[Keys.icon]?.let { runCatching { AppIcon.valueOf(it) }.getOrNull() } ?: d.icon,
             reminderEveryMin = this[Keys.reminderEvery]?.takeIf { it in REMINDER_INTERVALS } ?: d.reminderEveryMin,
             supporter = this[Keys.supporter] ?: d.supporter,
+            realHydrationOn = this[Keys.realHydration] ?: d.realHydrationOn,
         )
     }
 
@@ -134,6 +139,7 @@ class SettingsStore(private val context: Context) {
             prefs[Keys.icon] = s.icon.name
             prefs[Keys.reminderEvery] = s.reminderEveryMin
             prefs[Keys.supporter] = s.supporter
+            prefs[Keys.realHydration] = s.realHydrationOn
         }
     }
 }

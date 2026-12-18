@@ -66,6 +66,47 @@ class HomeScreenshotTest {
         io.github.facciofatica.sorso.data.Sip(1, 1_766_041_800_000, 0, 150),
     )
 
+    /** A morning of water, a coffee, a tea and water again (newest first, like the database). */
+    private val drinkSips = listOf(
+        io.github.facciofatica.sorso.data.Sip(6, 1_766_068_800_000, 0, 250),
+        io.github.facciofatica.sorso.data.Sip(5, 1_766_064_000_000, 0, 300, "tea", 270),
+        io.github.facciofatica.sorso.data.Sip(4, 1_766_059_500_000, 0, 150, "coffee", 120),
+        io.github.facciofatica.sorso.data.Sip(3, 1_766_055_000_000, 0, 200, "juice", 170),
+        io.github.facciofatica.sorso.data.Sip(2, 1_766_050_500_000, 0, 500),
+        io.github.facciofatica.sorso.data.Sip(1, 1_766_041_800_000, 0, 150, "coffee", 120),
+    )
+
+    private fun shootDrinks(name: String, dark: Boolean, colors: io.github.facciofatica.sorso.data.ColorTheme) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SorsoTheme(dark = dark, colors = colors) {
+                HomeScreen(
+                    state = HomeState(LocalDate.of(2026, 12, 18), drinkSips.sumOf { it.counted }, 2000, loaded = true),
+                    onAdd = { _, _, _ -> }, onUndo = {}, streakDays = 12,
+                    drinks = supporterSettings.formatDrinks, supporter = true, sips = drinkSips,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1200)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun drinksLight() = shootDrinks("drinks_home_light", false, io.github.facciofatica.sorso.data.ColorTheme.Classic)
+    @Test fun drinksDark() = shootDrinks("drinks_home_dark", true, io.github.facciofatica.sorso.data.ColorTheme.Classic)
+    @Test fun drinksLavender() = shootDrinks("drinks_home_lavender", false, io.github.facciofatica.sorso.data.ColorTheme.Lavender)
+
+    @Test fun drinksSips() = shootSheet("drinks_sips", dark = false) {
+        TodaySipsSheet(io.github.facciofatica.sorso.ui.theme.CartaCobalto, drinkSips, "1.430", onDismiss = {}, onDelete = {})
+    }
+
+    @Test fun drinksPicker() = shootSheet("drinks_picker", dark = false) {
+        OtherAmountSheet(
+            io.github.facciofatica.sorso.ui.theme.CartaCobalto, 150, {}, { _, _ -> },
+            title = "Cosa hai bevuto?", showDrinks = true, initialDrink = io.github.facciofatica.sorso.data.Drink.Coffee, realHydration = true,
+        )
+    }
+
     @Test fun otherAmountLight() = shootSheet("other_light", dark = false) {
         OtherAmountSheet(io.github.facciofatica.sorso.ui.theme.CartaCobalto, 330, {}, { _, _ -> })
     }

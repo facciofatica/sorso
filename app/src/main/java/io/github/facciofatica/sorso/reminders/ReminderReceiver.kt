@@ -38,7 +38,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID)
                         val settings = app.settings.current()
                         val now = System.currentTimeMillis()
-                        app.repository.add(settings.mainFormat, now, DayClock(settings.dayEndHour).dayOf(now), settings.mainDrink)
+                        app.repository.add(settings.mainFormat, now, DayClock(settings.dayEndHour).dayOf(now), settings.mainDrink, settings.realHydration)
                         SorsoWidgets.refresh(app)
                     }
                     ACTION_LATER -> {

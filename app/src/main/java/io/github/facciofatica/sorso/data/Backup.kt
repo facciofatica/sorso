@@ -5,13 +5,13 @@ import org.json.JSONObject
 
 /** Plain JSON file the user keeps wherever they like. No cloud, no account. */
 object Backup {
-    private const val VERSION = 2
+    private const val VERSION = 3
 
     fun encode(sips: List<Sip>, goals: List<GoalChange>): String = JSONObject()
         .put("app", "sorso")
         .put("version", VERSION)
         .put("sips", JSONArray().apply {
-            sips.forEach { put(JSONObject().put("at", it.atMillis).put("day", it.day).put("ml", it.ml).put("drink", it.drink)) }
+            sips.forEach { put(JSONObject().put("at", it.atMillis).put("day", it.day).put("ml", it.ml).put("drink", it.drink).put("counted", it.counted)) }
         })
         .put("goals", JSONArray().apply {
             goals.forEach { put(JSONObject().put("fromDay", it.fromDay).put("ml", it.ml)) }
@@ -29,7 +29,8 @@ object Backup {
             val o = sipsJson.getJSONObject(it)
             val ml = o.getInt("ml")
             require(ml in 1..10_000) { "bad amount" }
-            Sip(atMillis = o.getLong("at"), day = o.getLong("day"), ml = ml, drink = Drink.of(o.optString("drink", null)).key)
+            val counted = o.optInt("counted", ml).coerceIn(0, ml)
+            Sip(atMillis = o.getLong("at"), day = o.getLong("day"), ml = ml, drink = Drink.of(o.optString("drink", null)).key, counted = counted)
         }
         val goals = (0 until goalsJson.length()).map {
             val o = goalsJson.getJSONObject(it)

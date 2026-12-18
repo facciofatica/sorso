@@ -94,7 +94,7 @@ class HomeViewModel(
     fun add(ml: Int, drink: io.github.facciofatica.sorso.data.Drink, onAdded: (Long) -> Unit) {
         val now = System.currentTimeMillis()
         viewModelScope.launch {
-            onAdded(repository.add(ml, now, clock.dayOf(now), drink))
+            onAdded(repository.add(ml, now, clock.dayOf(now), drink, settings.value?.realHydration == true))
             SorsoWidgets.refresh(app)
         }
     }
