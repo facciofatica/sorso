@@ -36,4 +36,21 @@ class WidgetScreenshotTest {
             save("widget_streak_$tag", WidgetRenderer.flatten(WidgetRenderer.streak(context, WidgetData(1050, 2250, 12, week, listOf(150, 250, 500)), 170f, 170f), dark))
         }
     }
+
+    /**
+     * The pictures the launcher's widget picker shows (res/drawable-nodpi and drawable-night-nodpi).
+     * After changing the widgets' look, run this test and copy build/previews into res.
+     */
+    @Test
+    fun pickerPreviews() {
+        val data = WidgetData(1250, 2000, 12, week, listOf(150, 250, 500))
+        for ((folder, dark) in listOf("drawable-nodpi" to false, "drawable-night-nodpi" to true)) {
+            val dir = File("build/previews/$folder").apply { mkdirs() }
+            fun out(name: String, bmp: Bitmap) =
+                File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            out("widget_preview_level", WidgetRenderer.flatten(WidgetRenderer.level(context, data, 170f, 170f, it), dark))
+            out("widget_preview_bar", WidgetRenderer.flatten(WidgetRenderer.bar(context, data, 350f, 90f, it), dark))
+            out("widget_preview_streak", WidgetRenderer.flatten(WidgetRenderer.streak(context, data, 170f, 170f), dark))
+        }
+    }
 }

@@ -35,7 +35,7 @@
         <receiver
             android:name=".widget.LevelWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_level_desc">
+            android:label="@string/widget_level_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -46,7 +46,7 @@
         <receiver
             android:name=".widget.BarWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_bar_desc">
+            android:label="@string/widget_bar_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -57,7 +57,7 @@
         <receiver
             android:name=".widget.StreakWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_streak_desc">
+            android:label="@string/widget_streak_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

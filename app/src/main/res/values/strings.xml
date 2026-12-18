@@ -15,7 +15,7 @@
     <string name="delete_sip">Elimina %1$d ml delle %2$s</string>
     <string name="day_closes_at">La giornata si chiude alle %1$s. Puoi cambiarlo nelle impostazioni.</string>
     <string name="no_sips_yet">Ancora nessun sorso oggi.</string>
-    <string name="back_today">Oggi</string>
+    <string name="back_home">Home</string>
     <string name="open_streak">Apri lo streak: %1$d giorni di fila</string>
     <string name="open_settings">Impostazioni</string>
     <plurals name="days_in_a_row">
@@ -61,6 +61,9 @@
         <item quantity="one">%1$d giorno di fila</item>
         <item quantity="other">%1$d giorni di fila</item>
     </plurals>
+    <string name="widget_level_name">Livello di oggi</string>
+    <string name="widget_bar_name">Aggiunta rapida</string>
+    <string name="widget_streak_name">Giorni di fila</string>
     <string name="widget_level_desc">Il livello di oggi, con un tocco per aggiungere</string>
     <string name="widget_bar_desc">Il totale di oggi e i tre formati</string>
     <string name="widget_streak_desc">I giorni di fila e l\'ultima settimana</string>

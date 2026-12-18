@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import io.github.facciofatica.sorso.R
 import io.github.facciofatica.sorso.data.StreakStats
 import io.github.facciofatica.sorso.ui.common.BackHeader
+import io.github.facciofatica.sorso.ui.common.HomeSide
 import io.github.facciofatica.sorso.ui.home.groupThousands
 import io.github.facciofatica.sorso.ui.theme.Bricolage
 import io.github.facciofatica.sorso.ui.theme.BricolageDisplay
@@ -77,7 +78,7 @@ fun StreakScreen(stats: StreakStats, reduceMotion: Boolean, onBack: () -> Unit) 
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 32.dp),
     ) {
-        BackHeader(palette, onBack)
+        BackHeader(palette, HomeSide.Right, onBack)
         Spacer(Modifier.height(24.dp))
         if (stats.hasHistory) {
             Heading(stats, palette)

@@ -66,6 +66,7 @@ import io.github.facciofatica.sorso.R
 import io.github.facciofatica.sorso.data.Settings
 import io.github.facciofatica.sorso.data.ThemeMode
 import io.github.facciofatica.sorso.ui.common.BackHeader
+import io.github.facciofatica.sorso.ui.common.HomeSide
 import io.github.facciofatica.sorso.ui.home.OtherAmountSheet
 import io.github.facciofatica.sorso.ui.home.StepperSheet
 import io.github.facciofatica.sorso.ui.home.StepperSpec
@@ -139,7 +140,7 @@ fun SettingsScreen(
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 32.dp),
     ) {
-        BackHeader(palette, onBack)
+        BackHeader(palette, HomeSide.Left, onBack)
         Spacer(Modifier.height(12.dp))
         BasicText(
             stringResource(R.string.settings_title),

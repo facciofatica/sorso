@@ -14,7 +14,7 @@
     <string name="delete_sip">Delete %1$d ml at %2$s</string>
     <string name="day_closes_at">The day closes at %1$s. You can change this in settings.</string>
     <string name="no_sips_yet">No sips yet today.</string>
-    <string name="back_today">Today</string>
+    <string name="back_home">Home</string>
     <string name="open_streak">Open streak: %1$d days in a row</string>
     <string name="open_settings">Settings</string>
     <plurals name="days_in_a_row">
@@ -60,6 +60,9 @@
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
     </plurals>
+    <string name="widget_level_name">Today\'s level</string>
+    <string name="widget_bar_name">Quick add</string>
+    <string name="widget_streak_name">Days in a row</string>
     <string name="widget_level_desc">Today\'s level, one tap to add</string>
     <string name="widget_bar_desc">Today\'s total and your three sizes</string>
     <string name="widget_streak_desc">Days in a row and the last week</string>

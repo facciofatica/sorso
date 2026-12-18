@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,12 +31,15 @@ import io.github.facciofatica.sorso.ui.home.SorsoIcons
 import io.github.facciofatica.sorso.ui.theme.Bricolage
 import io.github.facciofatica.sorso.ui.theme.SorsoPalette
 
+/** Which side of the main screen a page sits on: the chevron points back towards Home. */
+enum class HomeSide { Left, Right }
+
 /**
  * Same frame as the main screen: wordmark always top left, controls always top right.
- * The pages slide up from the main screen, so "Oggi" with a down chevron takes you back down.
+ * The pages sit beside the main screen (swipe or tap), so the "Home" pill points towards it.
  */
 @Composable
-fun BackHeader(palette: SorsoPalette, onBack: () -> Unit) {
+fun BackHeader(palette: SorsoPalette, homeIs: HomeSide, onBack: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(44.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -48,15 +52,32 @@ fun BackHeader(palette: SorsoPalette, onBack: () -> Unit) {
                 .clip(RoundedCornerShape(18.dp))
                 .border(1.5.dp, palette.line, RoundedCornerShape(18.dp))
                 .clickable(role = Role.Button, onClick = onBack)
-                .padding(start = 10.dp, end = 14.dp),
+                .padding(
+                    start = if (homeIs == HomeSide.Left) 10.dp else 14.dp,
+                    end = if (homeIs == HomeSide.Left) 14.dp else 10.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(SorsoIcons.Down, contentDescription = null, colorFilter = ColorFilter.tint(palette.page), modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            BasicText(
-                stringResource(R.string.back_today),
-                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.page),
-            )
+            // The Down chevron turned towards Home: a quarter turn clockwise points left.
+            val chevron = @Composable {
+                Image(
+                    SorsoIcons.Down,
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(palette.page),
+                    modifier = Modifier.size(16.dp).rotate(if (homeIs == HomeSide.Left) 90f else -90f),
+                )
+            }
+            val label = @Composable {
+                BasicText(
+                    stringResource(R.string.back_home),
+                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.page),
+                )
+            }
+            if (homeIs == HomeSide.Left) {
+                chevron(); Spacer(Modifier.width(6.dp)); label()
+            } else {
+                label(); Spacer(Modifier.width(6.dp)); chevron()
+            }
         }
     }
 }
