@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -141,8 +143,10 @@ fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .background(palette.background)
+            // The status bar stays clear: the page scrolls below it, not under the clock.
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.systemBars)
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
             .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 32.dp),
     ) {
         BackHeader(palette, HomeSide.Right, onBack)
@@ -214,6 +218,7 @@ fun SettingsScreen(
         ColorPicker(settings, palette, onLocked = onOpenSupporter) { c -> onUpdate { it.copy(colors = c) } }
         Spacer(Modifier.height(14.dp))
         IconPicker(settings, palette, onLocked = onOpenSupporter) { i -> onUpdate { it.copy(icon = i) } }
+        if (settings.supporter) Note(stringResource(R.string.icon_note), palette)
 
         Section(stringResource(R.string.section_data), palette)
         ValueRow(stringResource(R.string.export_data), "", palette) {

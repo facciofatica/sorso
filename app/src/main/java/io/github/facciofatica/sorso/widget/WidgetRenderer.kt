@@ -230,7 +230,8 @@ object WidgetRenderer {
             val unit = pen.text(9.5f, 600)
             val text = "+${data.formats[1]}"
             text(text, rect.centerX() - label.measureText(text) / 2, rect.centerY() + 2f * d, label, Role.TileHiText)
-            text("ml", rect.centerX() - unit.measureText("ml") / 2, rect.centerY() + 14f * d, unit, Role.TileHiText)
+            val under = unitLabel(context, data.drinks[1])
+            text(under, rect.centerX() - unit.measureText(under) / 2, rect.centerY() + 14f * d, unit, Role.TileHiText)
         }
 
     /** Wide: water, today's total and the three sizes as tiles. */
@@ -274,7 +275,8 @@ object WidgetRenderer {
                 val unit = pen.text(10f, 600)
                 val text = "+$ml"
                 text(text, rect.centerX() - label.measureText(text) / 2, rect.centerY() + 2f * d, label, fg)
-                text("ml", rect.centerX() - unit.measureText("ml") / 2, rect.centerY() + 15f * d, unit, fg)
+                val under = unitLabel(context, data.drinks[i])
+                text(under, rect.centerX() - unit.measureText(under) / 2, rect.centerY() + 15f * d, unit, fg)
             }
         }
 
@@ -379,6 +381,15 @@ object WidgetRenderer {
                 text(letter, left + (colW - lp.measureText(letter)) / 2, h - pad, lp, if (i == cols - 1) Role.Ink else Role.Muted)
             }
         }
+
+    /** Under the amount on a tile: "ml" for water, otherwise the drink ("caffè"). */
+    private fun unitLabel(context: Context, drink: io.github.facciofatica.sorso.data.Drink): String = when (drink) {
+        io.github.facciofatica.sorso.data.Drink.Water -> "ml"
+        io.github.facciofatica.sorso.data.Drink.Tea -> context.getString(R.string.drink_tea)
+        io.github.facciofatica.sorso.data.Drink.Coffee -> context.getString(R.string.drink_coffee)
+        io.github.facciofatica.sorso.data.Drink.Milk -> context.getString(R.string.drink_milk)
+        io.github.facciofatica.sorso.data.Drink.Juice -> context.getString(R.string.drink_juice)
+    }.lowercase()
 
     /** Flattens the layers with one theme's colours: for previews and tests. */
     fun flatten(layers: Layers, dark: Boolean, theme: io.github.facciofatica.sorso.data.ColorTheme = io.github.facciofatica.sorso.data.ColorTheme.Classic): Bitmap {

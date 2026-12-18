@@ -123,12 +123,12 @@ class HomeViewModel(
 
     fun updateSettings(transform: (Settings) -> Settings) {
         viewModelScope.launch {
-            val before = store.current().effectiveIcon
             store.update(transform)
             val now = store.current()
             ReminderScheduler.reschedule(app, now)
             SorsoWidgets.refresh(app)
-            if (now.effectiveIcon != before) io.github.facciofatica.sorso.supporter.AppIcons.apply(app, now.effectiveIcon)
+            // The launcher icon changes when you leave the app (MainActivity.onStop): switching it while
+            // the app is open makes Android close the app a few seconds later.
         }
     }
 

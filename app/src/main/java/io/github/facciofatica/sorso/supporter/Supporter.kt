@@ -125,7 +125,6 @@ class Supporter(private val context: Context, private val store: SettingsStore) 
     private suspend fun setSupporter(on: Boolean) {
         if (store.current().supporter == on) return
         store.update { it.copy(supporter = on) }
-        AppIcons.apply(context, store.current().effectiveIcon)
         SorsoWidgets.refresh(context)
     }
 

@@ -41,6 +41,15 @@ import kotlinx.coroutines.launch
 enum class Screen { Settings, Home, Streak }
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        // A new launcher icon is applied only once the app is in the background (see HomeViewModel).
+        val app = application as SorsoApp
+        kotlinx.coroutines.runBlocking {
+            io.github.facciofatica.sorso.supporter.AppIcons.apply(app, app.settings.current().effectiveIcon)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         // Price, and any purchase made or refunded while the app was closed.

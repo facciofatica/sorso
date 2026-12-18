@@ -106,9 +106,25 @@ private fun TapArea(ml: Int, drink: io.github.facciofatica.sorso.data.Drink, mod
     Box(
         modifier
             .clickable(actionRunCallback<AddWaterAction>(AddWaterAction.params(ml, drink)))
-            .semantics { contentDescription = context.getString(R.string.add_ml, ml) },
+            .semantics {
+                contentDescription = if (drink == io.github.facciofatica.sorso.data.Drink.Water) {
+                    context.getString(R.string.add_ml, ml)
+                } else {
+                    context.getString(R.string.add_ml_drink, ml, unitName(context, drink))
+                }
+            },
     ) {}
 }
+
+private fun unitName(context: Context, drink: io.github.facciofatica.sorso.data.Drink) = context.getString(
+    when (drink) {
+        io.github.facciofatica.sorso.data.Drink.Tea -> R.string.drink_tea
+        io.github.facciofatica.sorso.data.Drink.Coffee -> R.string.drink_coffee
+        io.github.facciofatica.sorso.data.Drink.Milk -> R.string.drink_milk
+        io.github.facciofatica.sorso.data.Drink.Juice -> R.string.drink_juice
+        io.github.facciofatica.sorso.data.Drink.Water -> R.string.drink_water
+    },
+).lowercase()
 
 abstract class LiveWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact

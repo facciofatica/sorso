@@ -136,12 +136,23 @@ fun IconPicker(settings: Settings, palette: SorsoPalette, onLocked: () -> Unit, 
                 AppIcon.Paper -> R.drawable.ic_launcher_paper_background to R.drawable.ic_launcher_paper_foreground
                 AppIcon.Lime -> R.drawable.ic_launcher_lime_background to R.drawable.ic_launcher_lime_foreground
             }
+            val name = stringResource(
+                R.string.icon_name,
+                stringResource(
+                    when (icon) {
+                        AppIcon.Classic -> R.string.icon_classic
+                        AppIcon.Paper -> R.string.icon_paper
+                        AppIcon.Lime -> R.string.icon_lime
+                    },
+                ),
+            )
             Box(
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(16.dp))
                     .border(if (on) 2.dp else 1.dp, if (on) palette.page else palette.line, RoundedCornerShape(16.dp))
                     .clickable(role = Role.RadioButton) { if (settings.supporter || icon == AppIcon.Classic) onSelect(icon) else onLocked() }
+                    .semantics { contentDescription = name }
                     .padding(10.dp),
                 contentAlignment = Alignment.Center,
             ) {

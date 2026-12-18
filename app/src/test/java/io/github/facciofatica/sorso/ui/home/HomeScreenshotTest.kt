@@ -210,6 +210,21 @@ class HomeScreenshotTest {
         File(File("build/screenshots").apply { mkdirs() }, "home_forest_light.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun homeCoralLight() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SorsoTheme(dark = false, colors = io.github.facciofatica.sorso.data.ColorTheme.Coral) {
+                HomeScreen(
+                    state = HomeState(LocalDate.of(2026, 12, 18), 1250, 2000, loaded = true),
+                    onAdd = { _, _, _ -> }, onUndo = {}, streakDays = 12, sips = sampleSips,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1200)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "home_coral_light.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun onboardingLight() = shootPage("onboarding_light", dark = false) {
         io.github.facciofatica.sorso.ui.onboarding.OnboardingScreen {}
     }

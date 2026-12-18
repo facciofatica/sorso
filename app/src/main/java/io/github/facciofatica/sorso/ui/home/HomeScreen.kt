@@ -63,6 +63,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -181,6 +186,7 @@ fun HomeScreen(
     val drops = remember { mutableStateListOf<Drop>() }
     val ripples = remember { mutableStateListOf<Ripple>() }
     val bump = remember { Animatable(0f) }
+    val tone = remember { ContentTone() }
     val sheen = remember { Animatable(0f) }
     var reachedPop by remember { mutableIntStateOf(0) }
     var toast by remember { mutableStateOf<ToastData?>(null) }
@@ -263,7 +269,11 @@ fun HomeScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .onGloballyPositioned { screenHeight = it.size.height.toFloat() }
+            .onGloballyPositioned {
+                screenHeight = it.size.height.toFloat()
+                tone.origin = it.positionInRoot()
+                tone.width = it.size.width.toFloat()
+            }
             // Lets the light theme's text use "difference" against water and paper. The paper must be
             // drawn inside this layer, otherwise the text blends with nothing and stays white.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -276,6 +286,11 @@ fun HomeScreen(
         val phaseBack by infinite.animateFloat(
             1f, 0f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "back",
         )
+
+        // Coloured themes (Corallo, Bosco) colour the text by hand: ink above the water, paper below.
+        tone.water = {
+            waterPath(tone.width, surfaceY(), waveAmp * (1f + 1.4f * bump.value), with(density) { 200.dp.toPx() }, if (reduceMotion) 0f else phaseFront, tilt)
+        }
 
         Canvas(Modifier.fillMaxSize()) {
             val surface = surfaceY()
@@ -312,13 +327,13 @@ fun HomeScreen(
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp),
         ) {
-            Header(palette, streakDays, onOpenStreak, onOpenSettings)
+            Header(palette, tone, streakDays, onOpenStreak, onOpenSettings)
 
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .differenceBlend(palette),
+                    .contentBlend(palette, tone),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -374,10 +389,12 @@ fun HomeScreen(
                 )
                 BasicText(
                     text = stringResource(R.string.hint_tap),
-                    modifier = Modifier.graphicsLayer {
-                        alpha = hintAlpha
-                        if (palette.contentUsesDifference) blendMode = BlendMode.Difference
-                    },
+                    modifier = Modifier
+                        .graphicsLayer {
+                            alpha = hintAlpha
+                            if (palette.contentUsesDifference) blendMode = BlendMode.Difference
+                        }
+                        .contentBlend(palette.copy(contentUsesDifference = false), tone),
                     style = TextStyle(
                         fontFamily = Bricolage,
                         fontWeight = FontWeight.Medium,
@@ -425,7 +442,7 @@ fun HomeScreen(
                     .clip(RoundedCornerShape(22.dp))
                     .clickable(role = Role.Button) { showOtherAmount = true }
                     .padding(horizontal = 16.dp)
-                    .differenceBlend(palette),
+                    .contentBlend(palette, tone),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -475,14 +492,22 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Header(palette: SorsoPalette, streakDays: Int, onOpenStreak: () -> Unit, onOpenSettings: () -> Unit) {
+private fun Header(palette: SorsoPalette, tone: ContentTone, streakDays: Int, onOpenStreak: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(44.dp).differenceBlend(palette),
+        Modifier.fillMaxWidth().height(44.dp).then(if (palette.contentTwoTone) Modifier else Modifier.contentBlend(palette, tone)),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        io.github.facciofatica.sorso.ui.common.Wordmark(palette.content, palette.accentDot)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Coloured themes: the wordmark keeps its coloured dot, like on the other pages.
+        if (palette.contentTwoTone) {
+            io.github.facciofatica.sorso.ui.common.Wordmark(palette.page, palette.accent)
+        } else {
+            io.github.facciofatica.sorso.ui.common.Wordmark(palette.content, palette.accentDot)
+        }
+        Row(
+            Modifier.then(if (palette.contentTwoTone) Modifier.contentBlend(palette, tone) else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val settingsLabel = stringResource(R.string.open_settings)
             Box(
                 Modifier
@@ -666,8 +691,54 @@ private fun Tile(
     }
 }
 
-private fun Modifier.differenceBlend(palette: SorsoPalette): Modifier =
-    if (palette.contentUsesDifference) graphicsLayer { blendMode = BlendMode.Difference } else this
+/** Where the water is, for text that changes colour across it. Positions are in the screen box. */
+private class ContentTone {
+    var origin: Offset = Offset.Zero
+    var width: Float = 0f
+    var water: () -> Path = { Path() }
+}
+
+/** The front wave's area, as drawn (including the tilt). */
+private fun waterPath(width: Float, surface: Float, amp: Float, wavelength: Float, phase: Float, tilt: Float): Path {
+    val extra = width * 0.25f
+    val path = Path()
+    var x = -extra
+    path.moveTo(x, surface + 100_000f)
+    while (x <= width + extra) {
+        path.lineTo(x, surface + amp * sin(((x / wavelength) + phase) * 2f * PI.toFloat()))
+        x += 6f
+    }
+    path.lineTo(width + extra, surface + 100_000f)
+    path.close()
+    if (tilt != 0f) {
+        val m = android.graphics.Matrix().apply { setRotate(tilt, width / 2f, surface) }
+        path.asAndroidPath().transform(m)
+    }
+    return path
+}
+
+/**
+ * Light theme text reads on both paper and water. Classic: white drawn in "difference" (the approved look).
+ * Other colours: difference would give odd hues, so the white text is recoloured, ink above the water, paper below.
+ */
+private fun Modifier.contentBlend(palette: SorsoPalette, tone: ContentTone): Modifier = when {
+    palette.contentUsesDifference -> graphicsLayer { blendMode = BlendMode.Difference }
+    !palette.contentTwoTone -> this
+    else -> composed {
+        var origin by remember { mutableStateOf(Offset.Zero) }
+        this
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val local = origin - tone.origin
+                drawRect(palette.page, blendMode = BlendMode.SrcIn)
+                translate(-local.x, -local.y) {
+                    drawPath(tone.water(), palette.background, blendMode = BlendMode.SrcIn)
+                }
+            }
+    }
+}
 
 internal fun DrawScope.drawWave(baseline: Float, amp: Float, wavelength: Float, phase: Float, color: Color) {
     val extra = size.width * 0.25f // room for the tilt rotation

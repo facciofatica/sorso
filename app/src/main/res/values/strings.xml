@@ -170,4 +170,10 @@
     <string name="widget_week_desc">Gli ultimi 7 giorni in colonne (Sostenitore)</string>
     <string name="widget_week_locked">Widget per Sostenitori\nSbloccalo nelle impostazioni di sorso.</string>
     <string name="widget_week_average">media %1$s ml</string>
+    <string name="add_ml_drink">Aggiungi %1$d ml di %2$s</string>
+    <string name="icon_note">L\'icona cambia quando esci dall\'app.</string>
+    <string name="icon_name">Icona %1$s</string>
+    <string name="icon_classic">Notte</string>
+    <string name="icon_paper">Carta</string>
+    <string name="icon_lime">Lime</string>
 </resources>

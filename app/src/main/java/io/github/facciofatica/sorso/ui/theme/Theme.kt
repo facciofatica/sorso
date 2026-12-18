@@ -56,6 +56,8 @@ data class SorsoPalette(
     val strataA: Color,
     val strataB: Color,
     val tankBorder: Color,
+    /** Light coloured themes: white text recoloured by hand, ink above the water and paper below. */
+    val contentTwoTone: Boolean = false,
 )
 
 val CartaCobalto = SorsoPalette(
@@ -141,6 +143,8 @@ val NotteTurchese = SorsoPalette(
 // Sostenitore colour pairs: same structure, other water. Light themes keep the paper.
 
 val CartaCorallo = CartaCobalto.copy(
+    contentUsesDifference = false,
+    contentTwoTone = true,
     water = Color(0xFFE0492F),
     waveBack = Color(0xFFF08A73),
     drop = Color(0xFFE0492F),
@@ -176,6 +180,8 @@ val NotteAmbra = NotteTurchese.copy(
 )
 
 val CartaBosco = CartaCobalto.copy(
+    contentUsesDifference = false,
+    contentTwoTone = true,
     water = Color(0xFF1E7A4C),
     waveBack = Color(0xFF64A886),
     drop = Color(0xFF1E7A4C),

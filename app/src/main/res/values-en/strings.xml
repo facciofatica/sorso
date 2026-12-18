@@ -169,4 +169,10 @@
     <string name="widget_week_desc">The last 7 days in columns (Supporter)</string>
     <string name="widget_week_locked">A widget for Supporters\nUnlock it in sorso.\'s settings.</string>
     <string name="widget_week_average">avg %1$s ml</string>
+    <string name="add_ml_drink">Add %1$d ml of %2$s</string>
+    <string name="icon_note">The icon changes when you leave the app.</string>
+    <string name="icon_name">%1$s icon</string>
+    <string name="icon_classic">Night</string>
+    <string name="icon_paper">Paper</string>
+    <string name="icon_lime">Lime</string>
 </resources>
