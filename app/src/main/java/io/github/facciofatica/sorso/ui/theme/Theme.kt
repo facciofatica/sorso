@@ -43,6 +43,18 @@ data class SorsoPalette(
     val sheetChip: Color,
     val accent: Color,
     val accentContent: Color,
+    /** Pages on plain background (streak, settings, first start). */
+    val page: Color,
+    val muted: Color,
+    val line: Color,
+    val card: Color,
+    val streak: Color,
+    val streakContent: Color,
+    val reachedDay: Color,
+    val reachedDayContent: Color,
+    val strataA: Color,
+    val strataB: Color,
+    val tankBorder: Color,
 )
 
 val CartaCobalto = SorsoPalette(
@@ -72,6 +84,17 @@ val CartaCobalto = SorsoPalette(
     sheetChip = Color(0xFFF1ECE2),
     accent = Color(0xFF2340E8),
     accentContent = Color.White,
+    page = Color(0xFF111111),
+    muted = Color(0xFF4A4740),
+    line = Color(0x24111111),
+    card = Color.White,
+    streak = Color(0xFF2340E8),
+    streakContent = Color.White,
+    reachedDay = Color(0xFFB9C3F7),
+    reachedDayContent = Color(0xFF111111),
+    strataA = Color(0xFFA9B5F4),
+    strataB = Color(0xFFB9C3F7),
+    tankBorder = Color(0xFF111111),
 )
 
 val NotteTurchese = SorsoPalette(
@@ -100,6 +123,17 @@ val NotteTurchese = SorsoPalette(
     sheetChip = Color(0x14FFFFFF),
     accent = Color(0xFFE4FF5C),
     accentContent = Color(0xFF06141B),
+    page = Color.White,
+    muted = Color(0xB8FFFFFF),
+    line = Color(0x1FFFFFFF),
+    card = Color(0x0FFFFFFF),
+    streak = Color(0xFFE4FF5C),
+    streakContent = Color(0xFF06141B),
+    reachedDay = Color(0xFF0A857B),
+    reachedDayContent = Color.White,
+    strataA = Color(0xFF0C9488),
+    strataB = Color(0xFF0A857B),
+    tankBorder = Color(0x38FFFFFF),
 )
 
 @OptIn(ExperimentalTextApi::class)

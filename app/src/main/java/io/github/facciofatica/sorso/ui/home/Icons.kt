@@ -34,6 +34,32 @@ object SorsoIcons {
         )
     }.build()
 
+    val Back = ImageVector.Builder("Back", 18.dp, 18.dp, 18f, 18f).apply {
+        addPath(
+            addPathNodes("M11 3 5 9l6 6"),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }.build()
+
+    /** Three strata, as in the streak tank. */
+    val Layers = ImageVector.Builder("Layers", 16.dp, 16.dp, 16f, 16f).apply {
+        listOf("M3 3.5h10", "M3 8h10", "M3 12.5h10").forEach {
+            addPath(addPathNodes(it), stroke = SolidColor(Color.Black), strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round)
+        }
+    }.build()
+
+    val Settings = ImageVector.Builder("Settings", 20.dp, 20.dp, 20f, 20f).apply {
+        listOf("M3 6h8", "M15 6h2", "M3 14h2", "M9 14h8").forEach {
+            addPath(addPathNodes(it), stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round)
+        }
+        listOf("M13 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0", "M7 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0").forEach {
+            addPath(addPathNodes(it), stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f)
+        }
+    }.build()
+
     /** Icon that best matches a quantity. */
     fun forMl(ml: Int): ImageVector = when {
         ml <= 150 -> GlassSmall

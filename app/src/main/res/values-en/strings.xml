@@ -14,4 +14,41 @@
     <string name="delete_sip">Delete %1$d ml at %2$s</string>
     <string name="day_closes_at">The day closes at %1$s. You can change this in settings.</string>
     <string name="no_sips_yet">No sips yet today.</string>
+    <string name="back_today">Today</string>
+    <string name="open_streak">Open streak: %1$d days in a row</string>
+    <string name="open_settings">Settings</string>
+    <plurals name="days_in_a_row">
+        <item quantity="one">day in a row</item>
+        <item quantity="other">days in a row</item>
+    </plurals>
+    <plurals name="n_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="record_missing">Your record is %1$d. %2$d to go.</string>
+    <string name="record_now">This is your record.</string>
+    <string name="record_zero">Reach today\'s goal to start again. Your record is %1$d.</string>
+    <string name="milestone_week">One week</string>
+    <string name="milestone_two_weeks">Two weeks</string>
+    <string name="milestone_record">Your record</string>
+    <string name="milestone_month">A full month</string>
+    <string name="milestone_two_months">Two months</string>
+    <string name="milestone_three_months">Three months</string>
+    <string name="milestone_half_year">Six months</string>
+    <string name="milestone_year">One year</string>
+    <string name="milestone_done">%1$s · done</string>
+    <string name="streak_explain">Every goal reached adds a layer. Skip a day and the tank empties, but your record stays.</string>
+    <plurals name="month_goals">
+        <item quantity="one">%1$d goals in %2$d day</item>
+        <item quantity="other">%1$d goals in %2$d days</item>
+    </plurals>
+    <string name="legend_streak">Current streak</string>
+    <string name="legend_reached">Goal reached</string>
+    <string name="stat_record">Record</string>
+    <string name="stat_average">Daily average</string>
+    <string name="stat_success">Successful days</string>
+    <string name="first_layer_title">The first layer comes today.</string>
+    <string name="first_layer_body">Reach today\'s goal and the tank starts to fill. Every day in a row adds a layer.</string>
+    <string name="first_layer_today">You\'re at %1$s ml today. %2$s more for the first layer.</string>
+    <string name="first_layer_done">Goal reached today: the first layer is in the tank.</string>
 </resources>

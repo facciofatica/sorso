@@ -19,3 +19,6 @@ data class GoalChange(
     @PrimaryKey val fromDay: Long,
     val ml: Int,
 )
+
+/** Sum of one logical day. */
+data class DayTotal(val day: Long, val total: Int)

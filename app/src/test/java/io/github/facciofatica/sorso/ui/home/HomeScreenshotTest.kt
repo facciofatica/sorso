@@ -18,7 +18,7 @@ import java.time.LocalDate
 /** Renders the main screen to PNG files in build/screenshots, to check the look without a phone. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "it-w390dp-h844dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "it-w390dp-h1340dp-xxhdpi")
 class HomeScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -31,6 +31,7 @@ class HomeScreenshotTest {
                     state = HomeState(LocalDate.of(2026, 12, 18), total, 2000, loaded = true),
                     onAdd = { _, _ -> },
                     onUndo = {},
+                    streakDays = 12,
                 )
             }
         }
@@ -66,6 +67,49 @@ class HomeScreenshotTest {
 
     @Test fun sipsLight() = shootSheet("sips_light", dark = false) {
         TodaySipsSheet(io.github.facciofatica.sorso.ui.theme.CartaCobalto, sampleSips, "1.150", onDismiss = {}, onDelete = {})
+    }
+
+    private fun shootPage(name: String, dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SorsoTheme(dark = dark) { content() } }
+        compose.mainClock.advanceTimeBy(2000)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** December like the design: 1–3, 5 and 7–18 reached, today the 18th. */
+    private fun sampleStreak(): io.github.facciofatica.sorso.data.StreakStats {
+        val first = LocalDate.of(2026, 11, 1).toEpochDay()
+        val today = LocalDate.of(2026, 12, 18).toEpochDay()
+        val totals = (first..today).mapNotNull { d ->
+            val date = LocalDate.ofEpochDay(d)
+            val ml = when {
+                date.monthValue == 11 && date.dayOfMonth in 5..25 -> 2100
+                date.monthValue == 11 -> 1200
+                date.dayOfMonth == 4 -> 1400
+                date.dayOfMonth == 6 -> 800
+                else -> 2050
+            }
+            io.github.facciofatica.sorso.data.DayTotal(d, ml)
+        }
+        return io.github.facciofatica.sorso.data.computeStreak(totals, emptyList(), today)
+    }
+
+    @Test fun streakLight() = shootPage("streak_light", dark = false) {
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true) {}
+    }
+
+    @Test fun streakDark() = shootPage("streak_dark", dark = true) {
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(sampleStreak(), reduceMotion = true) {}
+    }
+
+    @Test fun streakFirstDay() = shootPage("streak_first", dark = false) {
+        val today = LocalDate.of(2026, 12, 18).toEpochDay()
+        io.github.facciofatica.sorso.ui.streak.StreakScreen(
+            io.github.facciofatica.sorso.data.computeStreak(listOf(io.github.facciofatica.sorso.data.DayTotal(today, 750)), emptyList(), today),
+            reduceMotion = true,
+        ) {}
     }
 
     @Test fun lightEmpty() = shoot("home_light_empty", dark = false, total = 0)

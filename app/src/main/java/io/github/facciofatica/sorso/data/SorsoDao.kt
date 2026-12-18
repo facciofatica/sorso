@@ -23,6 +23,12 @@ interface SorsoDao {
     @Query("SELECT ml FROM goals WHERE fromDay <= :day ORDER BY fromDay DESC LIMIT 1")
     fun goalFor(day: Long): Flow<Int?>
 
+    @Query("SELECT day, SUM(ml) AS total FROM sips GROUP BY day ORDER BY day")
+    fun dayTotals(): Flow<List<DayTotal>>
+
+    @Query("SELECT * FROM goals ORDER BY fromDay")
+    fun goals(): Flow<List<GoalChange>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setGoal(change: GoalChange)
 }

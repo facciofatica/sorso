@@ -112,10 +112,23 @@ import kotlin.math.min
 import kotlin.math.sin
 
 @Composable
-fun HomeRoute(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)) {
+fun HomeRoute(
+    viewModel: HomeViewModel,
+    onOpenStreak: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sips by viewModel.todaySips.collectAsStateWithLifecycle()
-    HomeScreen(state = state, sips = sips, onAdd = viewModel::add, onUndo = viewModel::undo)
+    val streak by viewModel.streak.collectAsStateWithLifecycle()
+    HomeScreen(
+        state = state,
+        sips = sips,
+        streakDays = streak.current,
+        onAdd = viewModel::add,
+        onUndo = viewModel::undo,
+        onOpenStreak = onOpenStreak,
+        onOpenSettings = onOpenSettings,
+    )
 }
 
 private data class Format(val ml: Int, val icon: ImageVector, val highlighted: Boolean)
@@ -142,6 +155,9 @@ fun HomeScreen(
     sips: List<Sip> = emptyList(),
     onAdd: (ml: Int, onAdded: (Long) -> Unit) -> Unit,
     onUndo: (Long) -> Unit,
+    streakDays: Int = 0,
+    onOpenStreak: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val view = LocalView.current
@@ -288,7 +304,7 @@ fun HomeScreen(
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp),
         ) {
-            Header(state, palette)
+            Header(palette, streakDays, onOpenStreak, onOpenSettings)
 
             Column(
                 Modifier
@@ -321,7 +337,12 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(6.dp))
                 BasicText(
-                    text = stringResource(R.string.of_goal, groupThousands(state.goalMl, locale), state.percent),
+                    text = stringResource(
+                        R.string.of_goal,
+                        groupThousands(state.goalMl, locale),
+                        // Follows the counting number, not the saved total.
+                        if (state.goalMl > 0) Math.round(shownTotal.value * 100f / state.goalMl) else 0,
+                    ),
                     style = TextStyle(
                         fontFamily = Bricolage,
                         fontWeight = FontWeight.Medium,
@@ -332,6 +353,25 @@ fun HomeScreen(
             }
 
             Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                // The hint fades in its own layer, so "difference" keeps working while it fades.
+                val hintAlpha by animateFloatAsState(
+                    targetValue = if (toast == null) 1f else 0f,
+                    animationSpec = tween(if (toast == null) 280 else 160),
+                    label = "hint",
+                )
+                BasicText(
+                    text = stringResource(R.string.hint_tap),
+                    modifier = Modifier.graphicsLayer {
+                        alpha = hintAlpha
+                        if (palette.contentUsesDifference) blendMode = BlendMode.Difference
+                    },
+                    style = TextStyle(
+                        fontFamily = Bricolage,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = palette.content.copy(alpha = if (palette.isDark) 0.9f else 1f),
+                    ),
+                )
                 AnimatedContent(
                     targetState = toast,
                     transitionSpec = {
@@ -340,18 +380,7 @@ fun HomeScreen(
                     },
                     label = "toast",
                 ) { current ->
-                    if (current == null) {
-                        BasicText(
-                            text = stringResource(R.string.hint_tap),
-                            modifier = Modifier.differenceBlend(palette),
-                            style = TextStyle(
-                                fontFamily = Bricolage,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp,
-                                color = palette.content.copy(alpha = if (palette.isDark) 0.9f else 1f),
-                            ),
-                        )
-                    } else {
+                    if (current != null) {
                         Toast(current, palette) {
                             haptic(view, double = false, tick = true)
                             onUndo(current.sipId)
@@ -432,35 +461,45 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Header(state: HomeState, palette: SorsoPalette) {
-    val locale = LocalConfiguration.current.locales[0]
-    val date = remember(state.day, locale) {
-        DateTimeFormatter.ofPattern("d MMM", locale).format(state.day).trimEnd('.')
-    }
+private fun Header(palette: SorsoPalette, streakDays: Int, onOpenStreak: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().differenceBlend(palette),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val word = TextStyle(
-            fontFamily = Bricolage,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 20.sp,
-            letterSpacing = (-0.03).em,
-            color = palette.content,
-        )
-        Row {
-            BasicText("sorso", style = word)
-            BasicText(".", style = word.copy(color = palette.accentDot))
+        io.github.facciofatica.sorso.ui.common.Wordmark(palette.content, palette.accentDot)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val streakLabel = stringResource(R.string.open_streak, streakDays)
+            Row(
+                Modifier
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(1.5.dp, palette.content.copy(alpha = if (palette.isDark) 0.35f else 1f), RoundedCornerShape(18.dp))
+                    .clickable(role = Role.Button, onClick = onOpenStreak)
+                    .semantics(mergeDescendants = true) { contentDescription = streakLabel }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(SorsoIcons.Layers, contentDescription = null, colorFilter = ColorFilter.tint(palette.content))
+                Spacer(Modifier.size(6.dp))
+                BasicText(
+                    streakDays.toString(),
+                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = palette.content),
+                )
+            }
+            Spacer(Modifier.size(4.dp))
+            val settingsLabel = stringResource(R.string.open_settings)
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable(role = Role.Button, onClick = onOpenSettings)
+                    .semantics { contentDescription = settingsLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(SorsoIcons.Settings, contentDescription = null, colorFilter = ColorFilter.tint(palette.content))
+            }
         }
-        BasicText(
-            date,
-            style = TextStyle(
-                fontFamily = Bricolage,
-                fontSize = 13.sp,
-                color = palette.content.copy(alpha = if (palette.isDark) 0.85f else 1f),
-            ),
-        )
     }
 }
 
@@ -647,7 +686,7 @@ internal fun groupThousands(value: Int, locale: Locale): String {
 private fun fixedSp(size: Dp): TextUnit = with(LocalDensity.current) { size.toSp() }
 
 @Composable
-private fun rememberReduceMotion(): Boolean {
+fun rememberReduceMotion(): Boolean {
     val context = LocalContext.current
     return remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

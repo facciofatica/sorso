@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.facciofatica.sorso.SorsoApp
 import io.github.facciofatica.sorso.data.DayClock
 import io.github.facciofatica.sorso.data.Sip
+import io.github.facciofatica.sorso.data.StreakStats
+import io.github.facciofatica.sorso.data.computeStreak
 import io.github.facciofatica.sorso.data.WaterRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,6 +46,18 @@ class HomeViewModel(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             HomeState(clock.today(), 0, WaterRepository.DEFAULT_GOAL_ML, loaded = false),
+        )
+
+    val streak: StateFlow<StreakStats> = clock.days()
+        .flatMapLatest { day ->
+            combine(repository.dayTotals(), repository.goals()) { totals, goals ->
+                computeStreak(totals, goals, day.toEpochDay())
+            }
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            computeStreak(emptyList(), emptyList(), clock.today().toEpochDay()),
         )
 
     val todaySips: StateFlow<List<Sip>> = clock.days()

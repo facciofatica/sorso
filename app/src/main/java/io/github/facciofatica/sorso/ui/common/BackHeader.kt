@@ -1,0 +1,71 @@
+package io.github.facciofatica.sorso.ui.common
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import io.github.facciofatica.sorso.R
+import io.github.facciofatica.sorso.ui.home.SorsoIcons
+import io.github.facciofatica.sorso.ui.theme.Bricolage
+import io.github.facciofatica.sorso.ui.theme.SorsoPalette
+
+/** "‹ Oggi" on the left, the wordmark on the right. Used by the pages below the main screen. */
+@Composable
+fun BackHeader(palette: SorsoPalette, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(role = Role.Button, onClick = onBack)
+                .padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(SorsoIcons.Back, contentDescription = null, colorFilter = ColorFilter.tint(palette.page))
+            Spacer(Modifier.width(6.dp))
+            BasicText(
+                stringResource(R.string.back_today),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.page),
+            )
+        }
+        Wordmark(palette.page, palette.accent)
+    }
+}
+
+@Composable
+fun Wordmark(color: androidx.compose.ui.graphics.Color, dot: androidx.compose.ui.graphics.Color) {
+    val style = TextStyle(
+        fontFamily = Bricolage,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 20.sp,
+        letterSpacing = (-0.03).em,
+        color = color,
+    )
+    Row {
+        BasicText("sorso", style = style)
+        BasicText(".", style = style.copy(color = dot))
+    }
+}

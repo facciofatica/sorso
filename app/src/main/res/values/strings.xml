@@ -15,4 +15,41 @@
     <string name="delete_sip">Elimina %1$d ml delle %2$s</string>
     <string name="day_closes_at">La giornata si chiude alle %1$s. Puoi cambiarlo nelle impostazioni.</string>
     <string name="no_sips_yet">Ancora nessun sorso oggi.</string>
+    <string name="back_today">Oggi</string>
+    <string name="open_streak">Apri lo streak: %1$d giorni di fila</string>
+    <string name="open_settings">Impostazioni</string>
+    <plurals name="days_in_a_row">
+        <item quantity="one">giorno di fila</item>
+        <item quantity="other">giorni di fila</item>
+    </plurals>
+    <plurals name="n_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <string name="record_missing">Il tuo record è %1$d. Ne mancano %2$d.</string>
+    <string name="record_now">Questo è il tuo record.</string>
+    <string name="record_zero">Raggiungi l\'obiettivo di oggi per ripartire. Il record è %1$d.</string>
+    <string name="milestone_week">Una settimana</string>
+    <string name="milestone_two_weeks">Due settimane</string>
+    <string name="milestone_record">Il tuo record</string>
+    <string name="milestone_month">Un mese pieno</string>
+    <string name="milestone_two_months">Due mesi</string>
+    <string name="milestone_three_months">Tre mesi</string>
+    <string name="milestone_half_year">Sei mesi</string>
+    <string name="milestone_year">Un anno</string>
+    <string name="milestone_done">%1$s · fatto</string>
+    <string name="streak_explain">Ogni obiettivo raggiunto aggiunge uno strato. Se salti un giorno il serbatoio si svuota, ma il record resta.</string>
+    <plurals name="month_goals">
+        <item quantity="one">%1$d obiettivi su %2$d giorno</item>
+        <item quantity="other">%1$d obiettivi su %2$d giorni</item>
+    </plurals>
+    <string name="legend_streak">Streak attuale</string>
+    <string name="legend_reached">Obiettivo raggiunto</string>
+    <string name="stat_record">Record</string>
+    <string name="stat_average">Media al giorno</string>
+    <string name="stat_success">Giorni riusciti</string>
+    <string name="first_layer_title">Il primo strato arriva oggi.</string>
+    <string name="first_layer_body">Raggiungi l\'obiettivo di oggi e il serbatoio inizia a riempirsi. Ogni giorno di fila aggiunge uno strato.</string>
+    <string name="first_layer_today">Oggi sei a %1$s ml. Ne mancano %2$s per il primo strato.</string>
+    <string name="first_layer_done">Oggi hai raggiunto l\'obiettivo: il primo strato è nel serbatoio.</string>
 </resources>
