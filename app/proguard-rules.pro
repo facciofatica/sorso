@@ -6,3 +6,6 @@
 -keep class * extends androidx.work.ListenableWorker {
     <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+
+# Glance creates widget actions by reflection when a button is tapped.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
