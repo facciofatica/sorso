@@ -179,7 +179,8 @@ object WidgetRenderer {
         render(widthDp, heightDp, context.resources.displayMetrics.density) { w, h, d ->
             val pen = Pen(context, d)
             val pad = PAD_DP * d
-            val top = 40f * d
+            // Full water stops under the wordmark: back wave and crest included, it never touches the logo.
+            val top = 50f * d
             val surface = if (data.fraction <= 0f) h + 14f * d else h - data.fraction * (h - top)
             val water = waters(pen, w, h, surface, 3.5f * d)
 
