@@ -30,10 +30,19 @@ data class SorsoPalette(
     val tileBorder: Color,
     val tileHighlight: Color,
     val tileHighlightContent: Color,
+    val tileHighlightBorder: Color,
     val toast: Color,
     val toastContent: Color,
     val toastAction: Color,
     val toastActionContent: Color,
+    /** Bottom sheets (Altra quantità, Sorsi di oggi). */
+    val sheet: Color,
+    val sheetContent: Color,
+    val sheetMuted: Color,
+    val sheetLine: Color,
+    val sheetChip: Color,
+    val accent: Color,
+    val accentContent: Color,
 )
 
 val CartaCobalto = SorsoPalette(
@@ -50,10 +59,19 @@ val CartaCobalto = SorsoPalette(
     tileBorder = Color.Transparent,
     tileHighlight = Color(0xFFF1ECE2),
     tileHighlightContent = Color(0xFF111111),
+    // Without an outline the paper tile vanishes on the paper background when the glass is empty.
+    tileHighlightBorder = Color(0xFF111111),
     toast = Color(0xFF111111),
     toastContent = Color(0xFFF1ECE2),
     toastAction = Color(0xFFF1ECE2),
     toastActionContent = Color(0xFF111111),
+    sheet = Color.White,
+    sheetContent = Color(0xFF111111),
+    sheetMuted = Color(0xFF4A4740),
+    sheetLine = Color(0x24111111),
+    sheetChip = Color(0xFFF1ECE2),
+    accent = Color(0xFF2340E8),
+    accentContent = Color.White,
 )
 
 val NotteTurchese = SorsoPalette(
@@ -70,10 +88,18 @@ val NotteTurchese = SorsoPalette(
     tileBorder = Color(0x24FFFFFF),
     tileHighlight = Color(0xFFE4FF5C),
     tileHighlightContent = Color(0xFF06141B),
+    tileHighlightBorder = Color.Transparent,
     toast = Color(0xFF06141B),
     toastContent = Color.White,
     toastAction = Color(0xFFE4FF5C),
     toastActionContent = Color(0xFF06141B),
+    sheet = Color(0xFF0E222B),
+    sheetContent = Color.White,
+    sheetMuted = Color(0xB8FFFFFF),
+    sheetLine = Color(0x24FFFFFF),
+    sheetChip = Color(0x14FFFFFF),
+    accent = Color(0xFFE4FF5C),
+    accentContent = Color(0xFF06141B),
 )
 
 @OptIn(ExperimentalTextApi::class)

@@ -29,6 +29,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -94,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.facciofatica.sorso.R
+import io.github.facciofatica.sorso.data.Sip
 import io.github.facciofatica.sorso.ui.theme.Bricolage
 import io.github.facciofatica.sorso.ui.theme.BricolageDisplay
 import io.github.facciofatica.sorso.ui.theme.LocalPalette
@@ -111,7 +114,8 @@ import kotlin.math.sin
 @Composable
 fun HomeRoute(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onAdd = viewModel::add, onUndo = viewModel::undo)
+    val sips by viewModel.todaySips.collectAsStateWithLifecycle()
+    HomeScreen(state = state, sips = sips, onAdd = viewModel::add, onUndo = viewModel::undo)
 }
 
 private data class Format(val ml: Int, val icon: ImageVector, val highlighted: Boolean)
@@ -135,6 +139,7 @@ private data class ToastData(val sipId: Long, val ml: Int)
 @Composable
 fun HomeScreen(
     state: HomeState,
+    sips: List<Sip> = emptyList(),
     onAdd: (ml: Int, onAdded: (Long) -> Unit) -> Unit,
     onUndo: (Long) -> Unit,
 ) {
@@ -156,6 +161,9 @@ fun HomeScreen(
     val sheen = remember { Animatable(0f) }
     var reachedPop by remember { mutableIntStateOf(0) }
     var toast by remember { mutableStateOf<ToastData?>(null) }
+    var showOtherAmount by remember { mutableStateOf(false) }
+    var showTodaySips by remember { mutableStateOf(false) }
+    var lastOtherMl by remember { mutableIntStateOf(330) }
     var screenHeight by remember { mutableFloatStateOf(0f) }
     val locale = LocalConfiguration.current.locales[0]
     val tileBounds = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Rect>() }
@@ -201,11 +209,13 @@ fun HomeScreen(
     val surfaceOffset = with(density) { 12.dp.toPx() }
     fun surfaceY(): Float = screenHeight + surfaceOffset - level.value * (screenHeight - topReserve)
 
-    fun add(format: Format) {
-        val bounds = tileBounds[format.ml]
-        onAdd(format.ml) { id -> toast = ToastData(id, format.ml) }
-        if (reduceMotion || bounds == null) return
-        val drop = Drop(x = bounds.center.x, startY = bounds.top - with(density) { 14.dp.toPx() })
+    /** Saves [ml] and lets a drop fall from [from] (a tile), or from the middle of the screen. */
+    fun add(ml: Int, from: androidx.compose.ui.geometry.Rect?) {
+        onAdd(ml) { id -> toast = ToastData(id, ml) }
+        if (reduceMotion || screenHeight == 0f) return
+        val startX = from?.center?.x ?: (tileBounds[250]?.center?.x ?: 0f)
+        val startY = from?.top?.minus(with(density) { 14.dp.toPx() }) ?: with(density) { 120.dp.toPx() }
+        val drop = Drop(x = startX, startY = startY)
         drops += drop
         dropsInFlight++
         scope.launch {
@@ -291,6 +301,12 @@ fun HomeScreen(
                 ReachedChip(visible = reached, popKey = reachedPop, palette = palette)
                 BasicText(
                     text = groupThousands(shownTotal.value.toInt(), locale),
+                    modifier = Modifier.pointerInput(Unit) {
+                        detectTapGestures(onLongPress = {
+                            haptic(view, double = false, tick = true)
+                            showTodaySips = true
+                        })
+                    },
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 48.sp, maxFontSize = fixedSp(104.dp)),
                     style = TextStyle(
@@ -355,7 +371,7 @@ fun HomeScreen(
                             .weight(1f)
                             .onGloballyPositioned { tileBounds[format.ml] = it.boundsInRoot() },
                         onPress = { haptic(view, double = false, tick = true) },
-                        onClick = { add(format) },
+                        onClick = { add(format.ml, tileBounds[format.ml]) },
                     )
                 }
             }
@@ -365,7 +381,7 @@ fun HomeScreen(
                     .align(Alignment.CenterHorizontally)
                     .height(44.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .clickable(role = Role.Button) { /* Altra quantità: next step */ }
+                    .clickable(role = Role.Button) { showOtherAmount = true }
                     .padding(horizontal = 16.dp)
                     .differenceBlend(palette),
                 verticalAlignment = Alignment.CenterVertically,
@@ -388,6 +404,30 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (showOtherAmount) {
+        OtherAmountSheet(
+            palette = palette,
+            initialMl = lastOtherMl,
+            onDismiss = { showOtherAmount = false },
+            onAdd = { ml ->
+                lastOtherMl = ml
+                add(ml, from = null)
+            },
+        )
+    }
+    if (showTodaySips) {
+        TodaySipsSheet(
+            palette = palette,
+            sips = sips,
+            totalLabel = groupThousands(state.totalMl, locale),
+            onDismiss = { showTodaySips = false },
+            onDelete = { sip ->
+                haptic(view, double = false, tick = true)
+                onUndo(sip.id)
+            },
+        )
     }
 }
 
@@ -505,7 +545,11 @@ private fun Tile(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(bg)
-            .then(if (format.highlighted) Modifier else Modifier.border(1.dp, palette.tileBorder, shape))
+            .border(
+                width = if (format.highlighted) 1.5.dp else 1.dp,
+                color = if (format.highlighted) palette.tileHighlightBorder else palette.tileBorder,
+                shape = shape,
+            )
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(start = 15.dp, end = 12.dp, top = 18.dp, bottom = 16.dp),

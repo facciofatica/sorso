@@ -8,4 +8,11 @@
     <string name="other_amount">Altra quantità</string>
     <string name="goal_reached">Obiettivo raggiunto</string>
     <string name="add_ml">Aggiungi %1$d ml</string>
+    <string name="close">Chiudi</string>
+    <string name="drag_to_adjust">Trascina per regolare</string>
+    <string name="ml_value">%1$d ml</string>
+    <string name="today_sips">Sorsi di oggi</string>
+    <string name="delete_sip">Elimina %1$d ml delle %2$s</string>
+    <string name="day_closes_at">La giornata si chiude alle %1$s. Puoi cambiarlo nelle impostazioni.</string>
+    <string name="no_sips_yet">Ancora nessun sorso oggi.</string>
 </resources>

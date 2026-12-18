@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.facciofatica.sorso.SorsoApp
 import io.github.facciofatica.sorso.data.DayClock
+import io.github.facciofatica.sorso.data.Sip
 import io.github.facciofatica.sorso.data.WaterRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,6 +45,10 @@ class HomeViewModel(
             SharingStarted.WhileSubscribed(5_000),
             HomeState(clock.today(), 0, WaterRepository.DEFAULT_GOAL_ML, loaded = false),
         )
+
+    val todaySips: StateFlow<List<Sip>> = clock.days()
+        .flatMapLatest { repository.sipsFor(it.toEpochDay()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Adds a drink and hands back its id, so the toast can undo exactly this one. */
     fun add(ml: Int, onAdded: (Long) -> Unit) {

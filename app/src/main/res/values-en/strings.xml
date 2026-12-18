@@ -7,4 +7,11 @@
     <string name="other_amount">Other amount</string>
     <string name="goal_reached">Goal reached</string>
     <string name="add_ml">Add %1$d ml</string>
+    <string name="close">Close</string>
+    <string name="drag_to_adjust">Drag to adjust</string>
+    <string name="ml_value">%1$d ml</string>
+    <string name="today_sips">Today\'s sips</string>
+    <string name="delete_sip">Delete %1$d ml at %2$s</string>
+    <string name="day_closes_at">The day closes at %1$s. You can change this in settings.</string>
+    <string name="no_sips_yet">No sips yet today.</string>
 </resources>
