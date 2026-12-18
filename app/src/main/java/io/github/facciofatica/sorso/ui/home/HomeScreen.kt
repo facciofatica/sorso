@@ -1,0 +1,620 @@
+package io.github.facciofatica.sorso.ui.home
+
+import android.os.Build
+import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseIn
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.facciofatica.sorso.R
+import io.github.facciofatica.sorso.ui.theme.Bricolage
+import io.github.facciofatica.sorso.ui.theme.BricolageDisplay
+import io.github.facciofatica.sorso.ui.theme.LocalPalette
+import io.github.facciofatica.sorso.ui.theme.SorsoPalette
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.text.DecimalFormatSymbols
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.min
+import kotlin.math.sin
+
+@Composable
+fun HomeRoute(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    HomeScreen(state = state, onAdd = viewModel::add, onUndo = viewModel::undo)
+}
+
+private data class Format(val ml: Int, val icon: ImageVector, val highlighted: Boolean)
+
+private val Formats = listOf(
+    Format(150, SorsoIcons.GlassSmall, highlighted = false),
+    Format(250, SorsoIcons.Glass, highlighted = true),
+    Format(500, SorsoIcons.Bottle, highlighted = false),
+)
+
+private class Drop(val x: Float, val startY: Float) {
+    val fall = Animatable(0f)
+}
+
+private class Ripple(val x: Float) {
+    val t = Animatable(0f)
+}
+
+private data class ToastData(val sipId: Long, val ml: Int)
+
+@Composable
+fun HomeScreen(
+    state: HomeState,
+    onAdd: (ml: Int, onAdded: (Long) -> Unit) -> Unit,
+    onUndo: (Long) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
+    val tilt by rememberTilt(enabled = !reduceMotion)
+
+    // What is on screen. It follows the data, but only once every falling drop has landed.
+    val level = remember { Animatable(0f) }
+    val shownTotal = remember { Animatable(0f) }
+    var initialised by remember { mutableStateOf(false) }
+    var dropsInFlight by remember { mutableIntStateOf(0) }
+    val drops = remember { mutableStateListOf<Drop>() }
+    val ripples = remember { mutableStateListOf<Ripple>() }
+    val bump = remember { Animatable(0f) }
+    val sheen = remember { Animatable(0f) }
+    var reachedPop by remember { mutableIntStateOf(0) }
+    var toast by remember { mutableStateOf<ToastData?>(null) }
+    var screenHeight by remember { mutableFloatStateOf(0f) }
+    val locale = LocalConfiguration.current.locales[0]
+    val tileBounds = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Rect>() }
+
+    val target = min(state.progress, 1f)
+    val reached = state.loaded && state.totalMl >= state.goalMl
+
+    LaunchedEffect(state.loaded, state.totalMl, state.goalMl) {
+        if (!state.loaded) return@LaunchedEffect
+        if (!initialised || reduceMotion) {
+            val wasBelow = shownTotal.value < state.goalMl
+            level.snapTo(target)
+            shownTotal.snapTo(state.totalMl.toFloat())
+            if (initialised && wasBelow && reached) haptic(view, double = true)
+            initialised = true
+            return@LaunchedEffect
+        }
+        snapshotFlow { dropsInFlight }.first { it == 0 }
+        val crossedGoal = shownTotal.value < state.goalMl && state.totalMl >= state.goalMl
+        launch { level.animateTo(target, spring(dampingRatio = 0.55f, stiffness = 55f)) }
+        launch { shownTotal.animateTo(state.totalMl.toFloat(), tween(650, easing = EaseOut)) }
+        if (crossedGoal) {
+            delay(500)
+            reachedPop++
+            haptic(view, double = true)
+            repeat(2) {
+                sheen.snapTo(0f)
+                sheen.animateTo(1f, tween(1400, easing = LinearEasing))
+            }
+            sheen.snapTo(0f)
+        }
+    }
+
+    LaunchedEffect(toast) {
+        if (toast != null) {
+            delay(3500)
+            toast = null
+        }
+    }
+
+    val waveAmp = with(density) { 6.dp.toPx() }
+    val topReserve = with(density) { 44.dp.toPx() }
+    val surfaceOffset = with(density) { 12.dp.toPx() }
+    fun surfaceY(): Float = screenHeight + surfaceOffset - level.value * (screenHeight - topReserve)
+
+    fun add(format: Format) {
+        val bounds = tileBounds[format.ml]
+        onAdd(format.ml) { id -> toast = ToastData(id, format.ml) }
+        if (reduceMotion || bounds == null) return
+        val drop = Drop(x = bounds.center.x, startY = bounds.top - with(density) { 14.dp.toPx() })
+        drops += drop
+        dropsInFlight++
+        scope.launch {
+            drop.fall.animateTo(1f, tween(450, easing = EaseIn))
+            drops -= drop
+            haptic(view, double = false)
+            val ripple = Ripple(drop.x)
+            ripples += ripple
+            launch {
+                ripple.t.animateTo(1f, tween(700, easing = EaseOut))
+                ripples -= ripple
+            }
+            launch {
+                bump.animateTo(1f, tween(120, easing = EaseOut))
+                bump.animateTo(0f, tween(780, easing = EaseOut))
+            }
+            dropsInFlight--
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .onGloballyPositioned { screenHeight = it.size.height.toFloat() }
+            // Lets the light theme's text use "difference" against water and paper only.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+    ) {
+        val infinite = rememberInfiniteTransition(label = "waves")
+        val phaseFront by infinite.animateFloat(
+            0f, 1f, infiniteRepeatable(tween(5000, easing = LinearEasing), RepeatMode.Restart), label = "front",
+        )
+        val phaseBack by infinite.animateFloat(
+            1f, 0f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "back",
+        )
+
+        Canvas(Modifier.fillMaxSize()) {
+            val surface = surfaceY()
+            val amp = waveAmp * (1f + 1.4f * bump.value)
+            val wavelength = 200.dp.toPx()
+            val pf = if (reduceMotion) 0f else phaseFront
+            val pb = if (reduceMotion) 0.3f else phaseBack
+            rotate(degrees = tilt, pivot = Offset(size.width / 2f, surface)) {
+                drawWave(surface - 8.dp.toPx(), amp, wavelength, pb, palette.waveBack)
+                drawWave(surface, amp, wavelength, pf, palette.water)
+                if (sheen.value > 0f) drawSheen(surface, sheen.value)
+            }
+            ripples.forEach { r ->
+                val t = r.t.value
+                val radius = 8.dp.toPx() + 56.dp.toPx() * t
+                drawOval(
+                    color = Color.White.copy(alpha = 0.55f * (1f - t)),
+                    topLeft = Offset(r.x - radius, surface - radius * 0.28f),
+                    size = Size(radius * 2, radius * 0.56f),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+            }
+            drops.forEach { d ->
+                val p = d.fall.value
+                val y = d.startY + (surface - d.startY) * p
+                val alpha = (p / 0.15f).coerceAtMost(1f)
+                drawDrop(Offset(d.x, y), palette.drop.copy(alpha = alpha))
+            }
+        }
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars)
+                .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp),
+        ) {
+            Header(state, palette)
+
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .differenceBlend(palette),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                ReachedChip(visible = reached, popKey = reachedPop, palette = palette)
+                BasicText(
+                    text = groupThousands(shownTotal.value.toInt(), locale),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 48.sp, maxFontSize = fixedSp(104.dp)),
+                    style = TextStyle(
+                        fontFamily = BricolageDisplay,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.035).em,
+                        lineHeight = 0.95.em,
+                        fontFeatureSettings = "tnum",
+                        color = palette.content,
+                        textAlign = TextAlign.Center,
+                    ),
+                )
+                Spacer(Modifier.height(6.dp))
+                BasicText(
+                    text = stringResource(R.string.of_goal, groupThousands(state.goalMl, locale), state.percent),
+                    style = TextStyle(
+                        fontFamily = Bricolage,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 17.sp,
+                        color = palette.content.copy(alpha = if (palette.isDark) 0.88f else 1f),
+                    ),
+                )
+            }
+
+            Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                AnimatedContent(
+                    targetState = toast,
+                    transitionSpec = {
+                        (fadeIn(tween(280)) + slideInVertically(tween(280)) { it / 5 })
+                            .togetherWith(fadeOut(tween(160)))
+                    },
+                    label = "toast",
+                ) { current ->
+                    if (current == null) {
+                        BasicText(
+                            text = stringResource(R.string.hint_tap),
+                            modifier = Modifier.differenceBlend(palette),
+                            style = TextStyle(
+                                fontFamily = Bricolage,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = palette.content.copy(alpha = if (palette.isDark) 0.9f else 1f),
+                            ),
+                        )
+                    } else {
+                        Toast(current, palette) {
+                            haptic(view, double = false, tick = true)
+                            onUndo(current.sipId)
+                            toast = null
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Formats.forEach { format ->
+                    Tile(
+                        format = format,
+                        palette = palette,
+                        modifier = Modifier
+                            .weight(1f)
+                            .onGloballyPositioned { tileBounds[format.ml] = it.boundsInRoot() },
+                        onPress = { haptic(view, double = false, tick = true) },
+                        onClick = { add(format) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable(role = Role.Button) { /* Altra quantità: next step */ }
+                    .padding(horizontal = 16.dp)
+                    .differenceBlend(palette),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Image(
+                    SorsoIcons.Plus,
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(palette.content.copy(alpha = if (palette.isDark) 0.9f else 1f)),
+                    modifier = Modifier.size(16.dp),
+                )
+                BasicText(
+                    text = stringResource(R.string.other_amount),
+                    style = TextStyle(
+                        fontFamily = Bricolage,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = palette.content.copy(alpha = if (palette.isDark) 0.9f else 1f),
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(state: HomeState, palette: SorsoPalette) {
+    val locale = LocalConfiguration.current.locales[0]
+    val date = remember(state.day, locale) {
+        DateTimeFormatter.ofPattern("d MMM", locale).format(state.day).trimEnd('.')
+    }
+    Row(
+        Modifier.fillMaxWidth().differenceBlend(palette),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val word = TextStyle(
+            fontFamily = Bricolage,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 20.sp,
+            letterSpacing = (-0.03).em,
+            color = palette.content,
+        )
+        Row {
+            BasicText("sorso", style = word)
+            BasicText(".", style = word.copy(color = palette.accentDot))
+        }
+        BasicText(
+            date,
+            style = TextStyle(
+                fontFamily = Bricolage,
+                fontSize = 13.sp,
+                color = palette.content.copy(alpha = if (palette.isDark) 0.85f else 1f),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ReachedChip(visible: Boolean, popKey: Int, palette: SorsoPalette) {
+    if (!visible) return
+    val scale = remember(popKey) { Animatable(if (popKey == 0) 1f else 0.6f) }
+    LaunchedEffect(popKey) {
+        if (popKey > 0) scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+    }
+    BasicText(
+        text = stringResource(R.string.goal_reached),
+        modifier = Modifier
+            .padding(bottom = 10.dp)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .border(1.5.dp, palette.content, RoundedCornerShape(50))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        style = TextStyle(
+            fontFamily = Bricolage,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = palette.content,
+        ),
+    )
+}
+
+@Composable
+private fun Toast(data: ToastData, palette: SorsoPalette, onUndo: () -> Unit) {
+    Row(
+        Modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(palette.toast)
+            .padding(start = 18.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            stringResource(R.string.added, data.ml),
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.toastContent),
+        )
+        Spacer(Modifier.size(12.dp))
+        Box(
+            Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(17.dp))
+                .background(palette.toastAction)
+                .clickable(role = Role.Button, onClick = onUndo)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                stringResource(R.string.undo),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.toastActionContent),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Tile(
+    format: Format,
+    palette: SorsoPalette,
+    modifier: Modifier,
+    onPress: () -> Unit,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    LaunchedEffect(pressed) { if (pressed) onPress() }
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        label = "tileScale",
+    )
+    val bg = if (format.highlighted) palette.tileHighlight else palette.tile
+    val fg = if (format.highlighted) palette.tileHighlightContent else palette.tileContent
+    val shape = RoundedCornerShape(28.dp)
+    val label = stringResource(R.string.add_ml, format.ml)
+    Column(
+        modifier
+            .height(128.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(bg)
+            .then(if (format.highlighted) Modifier else Modifier.border(1.dp, palette.tileBorder, shape))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(start = 15.dp, end = 12.dp, top = 18.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Image(format.icon, contentDescription = null, colorFilter = ColorFilter.tint(fg))
+        Row(verticalAlignment = Alignment.Bottom) {
+            BasicText(
+                format.ml.toString(),
+                maxLines = 1,
+                softWrap = false,
+                style = TextStyle(
+                    fontFamily = BricolageDisplay,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 32.sp,
+                    letterSpacing = (-0.03).em,
+                    lineHeight = 1.em,
+                    color = fg,
+                ),
+            )
+            Spacer(Modifier.size(3.dp))
+            BasicText(
+                "ml",
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(bottom = 3.dp),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = fg.copy(alpha = 0.8f)),
+            )
+        }
+    }
+}
+
+private fun Modifier.differenceBlend(palette: SorsoPalette): Modifier =
+    if (palette.contentUsesDifference) graphicsLayer { blendMode = BlendMode.Difference } else this
+
+private fun DrawScope.drawWave(baseline: Float, amp: Float, wavelength: Float, phase: Float, color: Color) {
+    val extra = size.width * 0.25f // room for the tilt rotation
+    val path = Path()
+    val start = -extra
+    val end = size.width + extra
+    val step = 6f
+    path.moveTo(start, size.height * 2)
+    var x = start
+    while (x <= end) {
+        val y = baseline + amp * sin(((x / wavelength) + phase) * 2f * PI.toFloat())
+        path.lineTo(x, y)
+        x += step
+    }
+    path.lineTo(end, size.height * 2)
+    path.close()
+    drawPath(path, color)
+}
+
+private fun DrawScope.drawSheen(surface: Float, t: Float) {
+    val band = size.width * 0.5f
+    val x = -band + (size.width + 2 * band) * t
+    drawRect(
+        brush = Brush.linearGradient(
+            0f to Color.Transparent,
+            0.5f to Color.White.copy(alpha = 0.18f),
+            1f to Color.Transparent,
+            start = Offset(x - band / 2, surface),
+            end = Offset(x + band / 2, surface + band),
+        ),
+        topLeft = Offset(0f, surface),
+        size = Size(size.width, size.height - surface),
+    )
+}
+
+/** The drop from the design: 20×26, pointed top. */
+private fun DrawScope.drawDrop(center: Offset, color: Color) {
+    val s = 1.dp.toPx()
+    val left = center.x - 10 * s
+    val top = center.y - 26 * s
+    val p = Path().apply {
+        moveTo(left + 10 * s, top + 1 * s)
+        cubicTo(left + 10 * s, top + 1 * s, left + 2 * s, top + 11 * s, left + 2 * s, top + 17 * s)
+        cubicTo(left + 2 * s, top + 21.4f * s, left + 5.6f * s, top + 25 * s, left + 10 * s, top + 25 * s)
+        cubicTo(left + 14.4f * s, top + 25 * s, left + 18 * s, top + 21.4f * s, left + 18 * s, top + 17 * s)
+        cubicTo(left + 18 * s, top + 11 * s, left + 10 * s, top + 1 * s, left + 10 * s, top + 1 * s)
+        close()
+    }
+    drawPath(p, color)
+}
+
+/** 1250 → "1.250" in Italian, "1,250" in English (also for 4-digit numbers). */
+internal fun groupThousands(value: Int, locale: Locale): String {
+    val sep = DecimalFormatSymbols.getInstance(locale).groupingSeparator
+    val digits = kotlin.math.abs(value).toString()
+    val grouped = digits.reversed().chunked(3).joinToString(sep.toString()).reversed()
+    return if (value < 0) "-$grouped" else grouped
+}
+
+@Composable
+private fun fixedSp(size: Dp): TextUnit = with(LocalDensity.current) { size.toSp() }
+
+@Composable
+private fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+}
+
+private fun haptic(view: View, double: Boolean, tick: Boolean = false) {
+    val constant = when {
+        tick -> HapticFeedbackConstants.CLOCK_TICK
+        double && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> HapticFeedbackConstants.CONFIRM
+        double -> HapticFeedbackConstants.LONG_PRESS
+        else -> HapticFeedbackConstants.VIRTUAL_KEY
+    }
+    view.performHapticFeedback(constant)
+}
