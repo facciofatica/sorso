@@ -164,7 +164,7 @@
     <string name="supporter_tagline">Un acquisto, una volta sola. Nessun abbonamento, nessun account.</string>
     <string name="supporter_thanks">Grazie: con il tuo acquisto sorso. resta gratis e senza pubblicità per tutti.</string>
     <string name="perk_drinks_title">Altre bevande</string>
-    <string name="perk_drinks_body">Dodici bevande, alcolici compresi, ognuna col suo colore e le sue misure (tazzina, media, calice). Gli alcolici si segnano ma non contano per l\'obiettivo. E le tue bevande, col nome e il colore che vuoi. Idratazione reale facoltativa.</string>
+    <string name="perk_drinks_body">Quindici bevande, alcolici compresi, ognuna col suo colore e le sue misure (tazzina, media, calice). Gli alcolici si segnano ma non contano per l\'obiettivo. E le tue bevande, col nome e il colore che vuoi. Idratazione reale facoltativa.</string>
     <string name="perk_colors_title">Colori e icone</string>
     <string name="perk_colors_body">Otto palette in più, ognuna chiara e scura: Corallo, Bosco, Lavanda, Menta, Albicocca, Mirtillo, Lampone, Inchiostro. Icone alternative e abbinate.</string>
     <string name="perk_widget_title">Widget della settimana</string>
@@ -259,6 +259,15 @@
     <string name="drink_beer">Birra</string>
     <string name="drink_wine">Vino</string>
     <string name="drink_spritz">Spritz</string>
+    <string name="drink_prosecco">Prosecco</string>
+    <string name="drink_cocktail">Cocktail</string>
+    <string name="drink_spirits">Shot</string>
+    <string name="size_flute">flûte</string>
+    <string name="size_shot">bicchierino</string>
+    <string name="alcohol_group">Alcolici</string>
+    <string name="show_alcohol">Mostra gli alcolici</string>
+    <string name="show_alcohol_note">Birra, vino e gli altri si segnano ma non contano per l\'obiettivo. Spegnilo se non li bevi.</string>
+    <string name="water_nudge">Un bicchiere d\'acqua accanto?</string>
     <string name="drink_custom">Bevanda</string>
     <string name="custom_new">Nuova</string>
     <string name="custom_new_desc">Aggiungi una tua bevanda</string>

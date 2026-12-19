@@ -163,7 +163,7 @@
     <string name="supporter_tagline">One purchase, once. No subscription, no account.</string>
     <string name="supporter_thanks">Thank you: your purchase keeps sorso. free and ad-free for everyone.</string>
     <string name="perk_drinks_title">Other drinks</string>
-    <string name="perk_drinks_body">Twelve drinks, alcohol included, each with its own colour and sizes (espresso, pint, glass). Alcohol is logged but does not count towards the goal. Plus drinks of your own, with the name and colour you like. Optional real hydration.</string>
+    <string name="perk_drinks_body">Fifteen drinks, alcohol included, each with its own colour and sizes (espresso, pint, glass). Alcohol is logged but does not count towards the goal. Plus drinks of your own, with the name and colour you like. Optional real hydration.</string>
     <string name="perk_colors_title">Colours and icons</string>
     <string name="perk_colors_body">Eight more palettes, each light and dark: Coral, Forest, Lavender, Mint, Apricot, Blueberry, Raspberry, Ink. Alternative and matching icons.</string>
     <string name="perk_widget_title">Week widget</string>
@@ -258,6 +258,15 @@
     <string name="drink_beer">Beer</string>
     <string name="drink_wine">Wine</string>
     <string name="drink_spritz">Spritz</string>
+    <string name="drink_prosecco">Prosecco</string>
+    <string name="drink_cocktail">Cocktail</string>
+    <string name="drink_spirits">Shot</string>
+    <string name="size_flute">flute</string>
+    <string name="size_shot">shot</string>
+    <string name="alcohol_group">Alcohol</string>
+    <string name="show_alcohol">Show alcohol</string>
+    <string name="show_alcohol_note">Beer, wine and the others are logged but never count towards the goal. Turn it off if you don\'t drink them.</string>
+    <string name="water_nudge">A glass of water with it?</string>
     <string name="drink_custom">Drink</string>
     <string name="custom_new">New</string>
     <string name="custom_new_desc">Add a drink of your own</string>

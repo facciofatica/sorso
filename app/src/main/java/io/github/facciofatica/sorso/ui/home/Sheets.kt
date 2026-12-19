@@ -162,6 +162,8 @@ fun OtherAmountSheet(
     realHydration: Boolean = false,
     /** Open straight on the form for a drink of one's own (previews and tests). */
     initialEditing: CustomDrink? = null,
+    /** Settings: "Mostra gli alcolici". */
+    showAlcohol: Boolean = true,
 ) {
     var value by remember { mutableFloatStateOf(initialMl.toFloat()) }
     var drink by remember { mutableStateOf(initialDrink) }
@@ -196,6 +198,7 @@ fun OtherAmountSheet(
             DrinkPicker(
                 palette,
                 drink,
+                showAlcohol = showAlcohol || drink.alcohol,
                 onNew = { editing = CustomDrink(name = "", color = Drink.CustomColors[0], hydration = 100, sizeMl = 250) },
                 onEdit = { editing = CustomDrink(it.customId ?: 0, it.customName.orEmpty(), it.color, it.hydration, it.sizes[1]) },
             ) {
@@ -458,6 +461,9 @@ fun drinkName(drink: Drink): String = if (drink.isCustom) drink.customName ?: st
         Drink.Beer -> R.string.drink_beer
         Drink.Wine -> R.string.drink_wine
         Drink.Spritz -> R.string.drink_spritz
+        Drink.Prosecco -> R.string.drink_prosecco
+        Drink.Cocktail -> R.string.drink_cocktail
+        Drink.Spirits -> R.string.drink_spirits
         else -> R.string.drink_custom
     },
 )
@@ -468,6 +474,8 @@ private fun sizeName(drink: Drink, index: Int): String? = when (drink) {
     Drink.Coffee -> stringResource(listOf(R.string.size_espresso, R.string.size_cup, R.string.size_mug)[index])
     Drink.Beer -> stringResource(listOf(R.string.size_beer_small, R.string.size_beer_medium, R.string.size_pint)[index])
     Drink.Wine -> if (index == 1) stringResource(R.string.size_wine_glass) else null
+    Drink.Prosecco -> if (index == 1) stringResource(R.string.size_flute) else null
+    Drink.Spirits -> if (index == 1) stringResource(R.string.size_shot) else null
     else -> null
 }
 
@@ -479,31 +487,52 @@ fun drinkColor(drink: Drink, palette: SorsoPalette): Color = if (drink == Drink.
 fun DrinkPicker(
     palette: SorsoPalette,
     selected: Drink,
+    showAlcohol: Boolean = true,
     onNew: (() -> Unit)? = null,
     onEdit: ((Drink) -> Unit)? = null,
     onSelect: (Drink) -> Unit,
 ) {
     val own = DrinkRegistry.state.collectAsState().value.active
     val canAdd = onNew != null && own.size < MAX_CUSTOM_DRINKS
-    val tiles: List<Drink?> = Drink.builtIns + own + if (canAdd) listOf(null) else emptyList()
+    // Soft drinks and one's own first; alcohol apart, under its own heading.
+    val tiles: List<Drink?> = Drink.builtIns.filter { !it.alcohol } + own + if (canAdd) listOf(null) else emptyList()
+    val alcohol = if (showAlcohol) Drink.builtIns.filter { it.alcohol } else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        tiles.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { d ->
-                    if (d == null) NewDrinkTile(palette, Modifier.weight(1f)) { onNew?.invoke() }
-                    else DrinkTile(palette, d, d == selected, Modifier.weight(1f), onLongPress = if (d.isCustom && onEdit != null) ({ onEdit(d) }) else null) { onSelect(d) }
-                }
-                // Keep the last row on the same grid.
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+        tiles.chunked(4).forEach { row -> DrinkRow(palette, row, selected, onNew, onEdit, onSelect) }
         if (own.isNotEmpty() && onEdit != null) {
-            Spacer(Modifier.height(2.dp))
             BasicText(
                 stringResource(R.string.custom_hint),
+                Modifier.padding(top = 2.dp),
                 style = TextStyle(fontFamily = Bricolage, fontSize = 12.sp, color = palette.sheetMuted),
             )
         }
+        if (alcohol.isNotEmpty()) {
+            BasicText(
+                stringResource(R.string.alcohol_group),
+                Modifier.padding(top = 10.dp, bottom = 2.dp),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = palette.sheetMuted),
+            )
+            alcohol.chunked(4).forEach { row -> DrinkRow(palette, row, selected, null, null, onSelect) }
+        }
+    }
+}
+
+@Composable
+private fun DrinkRow(
+    palette: SorsoPalette,
+    row: List<Drink?>,
+    selected: Drink,
+    onNew: (() -> Unit)?,
+    onEdit: ((Drink) -> Unit)?,
+    onSelect: (Drink) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        row.forEach { d ->
+            if (d == null) NewDrinkTile(palette, Modifier.weight(1f)) { onNew?.invoke() }
+            else DrinkTile(palette, d, d == selected, Modifier.weight(1f), onLongPress = if (d.isCustom && onEdit != null) ({ onEdit(d) }) else null) { onSelect(d) }
+        }
+        // Keep the last row on the same grid.
+        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 

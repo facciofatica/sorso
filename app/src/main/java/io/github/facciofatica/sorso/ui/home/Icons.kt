@@ -83,6 +83,9 @@ object SorsoIcons {
     val Wine = line("Wine", "M7 2h10l-.6 6a4.4 4.4 0 0 1-8.8 0z", "M12 12.5V21", "M8 21.5h8", "M7.4 6h9.2")
     val Spritz = line("Spritz", "M6.5 3h11v6.5a5.5 5.5 0 0 1-11 0z", "M12 15v6", "M8.5 21.5h7", "M6.5 7h11", "M15 3l3-1.5")
     // A plain tumbler with a sparkle: the user's own drink.
+    val Prosecco = line("Prosecco", "M9 2h6l-.4 8a2.6 2.6 0 0 1-5.2 0z", "M12 12.6V21", "M8.5 21.5h7", "M9.2 6h5.6", "M11 8.5h.01", "M13 7.5h.01")
+    val Cocktail = line("Cocktail", "M4 3h16l-8 9z", "M12 12v9", "M8 21.5h8", "M6.7 6h10.6", "M15 3l3.5-1.5")
+    val Spirits = line("Spirits", "M7.5 9h9l-1 11.5a1 1 0 0 1-1 .9h-5a1 1 0 0 1-1-.9z", "M8 14h8")
     // A bottle with a star: the user's own drink, unlike any of the built-in ones.
     val Custom = line("Custom", "M9.5 2h5", "M10 2v3.5L7.5 9v11.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V9L14 5.5V2", "M12 11.5l1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z")
     val Juice = line("Juice", "M6 6h12l-1.4 16H7.4z", "M6.4 11h11.2", "M13 6l3-4.5h3")
@@ -100,6 +103,9 @@ object SorsoIcons {
         io.github.facciofatica.sorso.data.Drink.Beer -> Beer
         io.github.facciofatica.sorso.data.Drink.Wine -> Wine
         io.github.facciofatica.sorso.data.Drink.Spritz -> Spritz
+        io.github.facciofatica.sorso.data.Drink.Prosecco -> Prosecco
+        io.github.facciofatica.sorso.data.Drink.Cocktail -> Cocktail
+        io.github.facciofatica.sorso.data.Drink.Spirits -> Spirits
         else -> Custom
     }
 

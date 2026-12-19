@@ -193,6 +193,10 @@ fun SettingsScreen(
                 onUpdate { it.copy(realHydrationOn = on) }
             }
             Note(stringResource(R.string.real_hydration_note), palette)
+            SwitchRow(stringResource(R.string.show_alcohol), settings.showAlcohol, palette) { on ->
+                onUpdate { it.copy(showAlcohol = on) }
+            }
+            Note(stringResource(R.string.show_alcohol_note), palette)
         }
 
         Section(stringResource(R.string.section_reminders), palette)
@@ -274,6 +278,7 @@ fun SettingsScreen(
             initialMl = settings.formats[e.index],
             onDismiss = { editing = null },
             showDrinks = settings.supporter,
+            showAlcohol = settings.showAlcohol,
             initialDrink = settings.drinks[e.index],
             onAdd = { ml, drink ->
                 onUpdate { s ->
@@ -427,7 +432,7 @@ private fun SwitchRow(label: String, checked: Boolean, palette: SorsoPalette, en
                 .size(48.dp, 28.dp)
                 .clip(RoundedCornerShape(14.dp))
                 // Off: a track of the text colour, so it reads as a switch on every palette (cream knob on cream looked like a pill).
-                .background((if (checked) palette.accent else palette.page.copy(alpha = 0.22f)).copy(alpha = if (enabled) 1f else 0.4f)),
+                .background((if (checked) palette.accent else palette.page.copy(alpha = 0.18f)).let { it.copy(alpha = it.alpha * if (enabled) 1f else 0.4f) }),
         ) {
             Box(
                 Modifier

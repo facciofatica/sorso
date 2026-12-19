@@ -399,6 +399,9 @@ object WidgetRenderer {
         io.github.facciofatica.sorso.data.Drink.Beer -> context.getString(R.string.drink_beer)
         io.github.facciofatica.sorso.data.Drink.Wine -> context.getString(R.string.drink_wine)
         io.github.facciofatica.sorso.data.Drink.Spritz -> context.getString(R.string.drink_spritz)
+        io.github.facciofatica.sorso.data.Drink.Prosecco -> context.getString(R.string.drink_prosecco)
+        io.github.facciofatica.sorso.data.Drink.Cocktail -> context.getString(R.string.drink_cocktail)
+        io.github.facciofatica.sorso.data.Drink.Spirits -> context.getString(R.string.drink_spirits)
         else -> (drink.customName ?: context.getString(R.string.drink_custom)).lowercase()
     }.lowercase()
 

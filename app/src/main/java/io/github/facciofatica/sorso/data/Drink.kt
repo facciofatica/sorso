@@ -56,8 +56,15 @@ class Drink private constructor(
         val Beer = Drink("beer", 0, listOf(200, 400, 500), 0xFFE6CF7A, alcohol = true)
         val Wine = Drink("wine", 0, listOf(100, 150, 250), 0xFF8E2448, alcohol = true)
         val Spritz = Drink("spritz", 0, listOf(150, 200, 300), 0xFFFF8A3D, alcohol = true)
+        val Prosecco = Drink("prosecco", 0, listOf(100, 125, 200), 0xFFD8E39A, alcohol = true)
+        val Cocktail = Drink("cocktail", 0, listOf(100, 150, 250), 0xFFE0457B, alcohol = true)
+        val Spirits = Drink("spirits", 0, listOf(20, 40, 60), 0xFF9B7BD1, alcohol = true)
 
-        val builtIns: List<Drink> = listOf(Water, Sparkling, Tea, Herbal, Coffee, Milk, Juice, Sport, Soda, Beer, Wine, Spritz)
+        /** Everything but alcohol, then alcohol: the picker shows them as two groups. */
+        val builtIns: List<Drink> = listOf(
+            Water, Sparkling, Tea, Herbal, Coffee, Milk, Juice, Sport, Soda,
+            Beer, Wine, Prosecco, Spritz, Cocktail, Spirits,
+        )
 
         /** Built-ins, then the user's own drinks that are not deleted. */
         val entries: List<Drink> get() = builtIns + DrinkRegistry.active

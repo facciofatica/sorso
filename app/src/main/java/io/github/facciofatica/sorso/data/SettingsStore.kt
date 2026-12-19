@@ -59,6 +59,8 @@ data class Settings(
     val supporter: Boolean = false,
     /** "Idratazione reale": coffee, tea… count for less than their amount. Off by default. */
     val realHydrationOn: Boolean = false,
+    /** Some people do not drink alcohol, or do not want to see it. */
+    val showAlcohol: Boolean = true,
 ) {
     val mainFormat: Int get() = formats[1]
     val mainDrink: Drink get() = drinks[1]
@@ -91,6 +93,7 @@ class SettingsStore(private val context: Context) {
         val reminderEvery = intPreferencesKey("reminder_every")
         val supporter = booleanPreferencesKey("supporter")
         val realHydration = booleanPreferencesKey("real_hydration")
+        val showAlcohol = booleanPreferencesKey("show_alcohol")
     }
 
     // Again when the custom drinks load or change: quick keys may hold one of them.
@@ -119,6 +122,7 @@ class SettingsStore(private val context: Context) {
             reminderEveryMin = this[Keys.reminderEvery]?.takeIf { it in REMINDER_INTERVALS } ?: d.reminderEveryMin,
             supporter = this[Keys.supporter] ?: d.supporter,
             realHydrationOn = this[Keys.realHydration] ?: d.realHydrationOn,
+            showAlcohol = this[Keys.showAlcohol] ?: d.showAlcohol,
         )
     }
 
@@ -141,6 +145,7 @@ class SettingsStore(private val context: Context) {
             prefs[Keys.reminderEvery] = s.reminderEveryMin
             prefs[Keys.supporter] = s.supporter
             prefs[Keys.realHydration] = s.realHydrationOn
+            prefs[Keys.showAlcohol] = s.showAlcohol
         }
     }
 }

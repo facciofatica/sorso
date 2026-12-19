@@ -141,6 +141,7 @@ fun HomeRoute(
         drinks = settings?.drinks ?: List(3) { Drink.Water },
         supporter = settings?.supporter == true,
         realHydration = settings?.realHydration == true,
+        showAlcohol = settings?.showAlcohol != false,
         state = state,
         sips = sips,
         streakDays = streak.current,
@@ -164,7 +165,8 @@ private class Ripple(val x: Float) {
     val t = Animatable(0f)
 }
 
-private data class ToastData(val sipId: Long, val ml: Int, val counts: Boolean = true)
+/** [nudge]: no sip to undo, the offer of a glass of water after an alcoholic drink. */
+private data class ToastData(val sipId: Long, val ml: Int, val counts: Boolean = true, val nudge: Boolean = false)
 
 @Composable
 fun HomeScreen(
@@ -177,6 +179,7 @@ fun HomeScreen(
     drinks: List<Drink> = List(3) { Drink.Water },
     supporter: Boolean = false,
     realHydration: Boolean = false,
+    showAlcohol: Boolean = true,
     onOpenStreak: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
@@ -237,10 +240,10 @@ fun HomeScreen(
     }
 
     LaunchedEffect(toast) {
-        if (toast != null) {
-            delay(3500)
-            toast = null
-        }
+        val shown = toast ?: return@LaunchedEffect
+        delay(if (shown.nudge) 5000 else 3500)
+        // After a beer or a spritz, once undo is no longer on offer: a glass of water beside it? Never a lecture.
+        toast = if (!shown.counts && !shown.nudge) ToastData(0, NUDGE_ML, nudge = true) else null
     }
 
     val waveAmp = with(density) { 6.dp.toPx() }
@@ -436,8 +439,8 @@ fun HomeScreen(
                     if (current != null) {
                         Toast(current, palette) {
                             haptic(view, double = false, tick = true)
-                            onUndo(current.sipId)
                             toast = null
+                            if (current.nudge) add(NUDGE_ML, Drink.Water, from = null) else onUndo(current.sipId)
                         }
                     }
                 }
@@ -507,6 +510,7 @@ fun HomeScreen(
             initialMl = lastOtherMl,
             onDismiss = { showOtherAmount = false },
             showDrinks = supporter,
+            showAlcohol = showAlcohol,
             realHydration = realHydration,
             title = if (supporter) stringResource(R.string.what_did_you_drink) else stringResource(R.string.other_amount),
             onAdd = { ml, drink ->
@@ -650,7 +654,11 @@ private fun Toast(data: ToastData, palette: SorsoPalette, onUndo: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(
-            if (data.counts) stringResource(R.string.added, data.ml) else stringResource(R.string.add_not_counted, stringResource(R.string.added, data.ml)),
+            when {
+                data.nudge -> stringResource(R.string.water_nudge)
+                data.counts -> stringResource(R.string.added, data.ml)
+                else -> stringResource(R.string.add_not_counted, stringResource(R.string.added, data.ml))
+            },
             style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.toastContent),
         )
         Spacer(Modifier.size(12.dp))
@@ -664,7 +672,7 @@ private fun Toast(data: ToastData, palette: SorsoPalette, onUndo: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
-                stringResource(R.string.undo),
+                if (data.nudge) stringResource(R.string.added, data.ml) else stringResource(R.string.undo),
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.toastActionContent),
             )
         }
@@ -746,6 +754,8 @@ private fun Tile(
 
 /** One stretch of the glass filled by the same drink, as fractions of today's total from the bottom. */
 private val DrinkSplitHeight = 62.dp
+
+private const val NUDGE_ML = 250
 
 /** Today by drink, by what each added to the day, biggest first. Empty when it was all water. */
 private fun drinkSplit(sips: List<Sip>): List<Pair<Drink, Int>> {

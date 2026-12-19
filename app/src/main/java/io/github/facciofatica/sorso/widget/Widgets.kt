@@ -129,6 +129,9 @@ private fun unitName(context: Context, drink: io.github.facciofatica.sorso.data.
         io.github.facciofatica.sorso.data.Drink.Beer -> R.string.drink_beer
         io.github.facciofatica.sorso.data.Drink.Wine -> R.string.drink_wine
         io.github.facciofatica.sorso.data.Drink.Spritz -> R.string.drink_spritz
+        io.github.facciofatica.sorso.data.Drink.Prosecco -> R.string.drink_prosecco
+        io.github.facciofatica.sorso.data.Drink.Cocktail -> R.string.drink_cocktail
+        io.github.facciofatica.sorso.data.Drink.Spirits -> R.string.drink_spirits
         io.github.facciofatica.sorso.data.Drink.Water -> R.string.drink_water
         else -> R.string.drink_custom
     },
