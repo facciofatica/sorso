@@ -116,7 +116,8 @@ class SettingsStore(private val context: Context) {
             reminderFrom = this[Keys.reminderFrom] ?: d.reminderFrom,
             reminderTo = this[Keys.reminderTo] ?: d.reminderTo,
             skipIfRecent = this[Keys.skipIfRecent] ?: d.skipIfRecent,
-            formatDrinks = Keys.drinks.map { k -> this[k]?.takeUnless { DrinkRegistry.isArchived(it) }.let { Drink.of(it) } },
+            // A deleted drink of one's own, or alcohol while it is hidden, gives the key back to water.
+            formatDrinks = Keys.drinks.map { k -> this[k]?.takeUnless { DrinkRegistry.isArchived(it) }.let { Drink.of(it) }.let { if (it.alcohol && this[Keys.showAlcohol] == false) Drink.Water else it } },
             colors = this[Keys.colors]?.let { runCatching { ColorTheme.valueOf(it) }.getOrNull() } ?: d.colors,
             icon = this[Keys.icon]?.let { runCatching { AppIcon.valueOf(it) }.getOrNull() } ?: d.icon,
             reminderEveryMin = this[Keys.reminderEvery]?.takeIf { it in REMINDER_INTERVALS } ?: d.reminderEveryMin,
