@@ -22,7 +22,7 @@ android {
         // Set to false before the first upload to Google Play.
         buildConfigField("boolean", "SUPPORTER_PREVIEW", "true")
         // The developer's website with all the apps. Placeholder until the site is online.
-        buildConfigField("String", "SITE_URL", "\"https://facciofatica.github.io\"")
+        buildConfigField("String", "SITE_URL", "\"https://westruggle.app/sorso/\"")
     }
 
     buildTypes {
