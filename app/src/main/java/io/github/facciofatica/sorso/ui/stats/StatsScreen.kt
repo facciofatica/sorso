@@ -412,41 +412,94 @@ private fun PeriodChart(data: PeriodStats, palette: SorsoPalette, locale: Locale
     }
 }
 
-/** Average ml per hour, 6 to 23, with the busiest three hours highlighted, and a sentence. */
+/** The four moments of the day; evening runs past midnight until the day closes. */
+private val Moments = listOf(
+    Triple(R.string.moment_morning, 5, 12),
+    Triple(R.string.moment_lunch, 12, 15),
+    Triple(R.string.moment_afternoon, 15, 18),
+    Triple(R.string.moment_evening, 18, 29),
+)
+
+/** Shares of the day that add up to exactly 100 (the largest takes the rounding). */
+private fun momentShares(hours: List<Int>): List<Int> {
+    val sums = Moments.map { (_, from, to) -> (from until to).sumOf { hours[it % 24] } }
+    val total = sums.sum()
+    if (total <= 0) return List(Moments.size) { 0 }
+    val shares = sums.map { (it * 100f / total).roundToIntSafe() }.toMutableList()
+    val fix = 100 - shares.sum()
+    shares[sums.indexOf(sums.max())] += fix
+    return shares
+}
+
+private fun Float.roundToIntSafe() = kotlin.math.round(this).toInt()
+
+/**
+ * How a day splits: one bar that is the whole day (100%), cut into morning, lunch, afternoon and evening,
+ * then the hours as dots. User's choice, 19 dec ("Momenti", with percentages that read as parts of one day).
+ */
 @Composable
 private fun Hours(data: PeriodStats, palette: SorsoPalette) {
     val measurer = rememberTextMeasurer()
     BasicText(stringResource(R.string.section_hours), style = heading(palette))
+    Spacer(Modifier.height(4.dp))
+    BasicText(stringResource(R.string.hours_sub), style = TextStyle(fontFamily = Bricolage, fontSize = 14.sp, color = palette.muted))
     Spacer(Modifier.height(14.dp))
     if (data.busyWindow == null) {
         BasicText(stringResource(R.string.hours_empty), style = body(palette.muted))
         return
     }
+    val shares = momentShares(data.hours)
+    val tints = listOf(0f, 0.28f, 0.5f, 0.7f).map { androidx.compose.ui.graphics.lerp(palette.streak, palette.background, it) }
+    val onTint = listOf(palette.streakContent, palette.streakContent, palette.page, palette.page)
+    // The whole day in one bar: the parts touch, so they read as pieces of the same 100%.
+    Row(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(12.dp))) {
+        shares.forEachIndexed { i, share ->
+            if (share <= 0) return@forEachIndexed
+            Box(Modifier.weight(share.toFloat()).fillMaxHeight().background(tints[i]), contentAlignment = Alignment.Center) {
+                if (share >= 12) {
+                    BasicText("$share%", style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = onTint[i]))
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    BasicText(stringResource(R.string.hours_total_note), style = TextStyle(fontFamily = Bricolage, fontSize = 12.sp, color = palette.muted))
+    Spacer(Modifier.height(10.dp))
+    Moments.forEachIndexed { i, (name, from, to) ->
+        Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(tints[i]).border(1.dp, palette.line, RoundedCornerShape(3.dp)))
+            Spacer(Modifier.width(12.dp))
+            BasicText(stringResource(name), style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = palette.page))
+            Spacer(Modifier.width(8.dp))
+            BasicText("$from–${to % 24}", Modifier.weight(1f), style = TextStyle(fontFamily = Bricolage, fontSize = 14.sp, color = palette.muted))
+            BasicText(
+                stringResource(R.string.moment_share, shares[i]),
+                style = TextStyle(fontFamily = Bricolage, fontSize = 14.sp, color = palette.muted),
+            )
+        }
+        if (i < Moments.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.line))
+    }
+    Spacer(Modifier.height(16.dp))
+    // Hour by hour: a dot for each hour, bigger the more you drink then.
     val labelStyle = TextStyle(fontFamily = Bricolage, fontSize = 11.sp, color = palette.muted)
     val hours = (6..23).toList()
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
-        val labelH = 20.dp.toPx()
-        val chartH = size.height - labelH
+    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+        val labelH = 16.dp.toPx()
+        val cy = (size.height - labelH) / 2f
         val slot = size.width / hours.size
-        val gap = slot * 0.26f
-        val barW = slot - gap
-        val top = (hours.maxOf { data.hours[it] } * 1.08f).coerceAtLeast(1f)
-        // The sentence below talks about one window: a quiet one gets a soft band, a busy one coloured bars.
-        val quiet = data.quietWindow
-        if (quiet != null) {
-            val from = hours.indexOf(quiet.fromHour)
-            drawRoundRect(palette.line.copy(alpha = palette.line.alpha * 0.6f), Offset(from * slot, 0f), Size(slot * 3, chartH), CornerRadius(8.dp.toPx()))
-        }
+        val top = hours.maxOf { data.hours[it] }.coerceAtLeast(1)
+        drawLine(palette.line, Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.dp.toPx())
         hours.forEachIndexed { i, h ->
             val v = data.hours[h]
-            val x = i * slot + gap / 2
-            val hi = quiet == null && h in data.busyWindow.fromHour until data.busyWindow.toHour
-            val bh = (chartH * v / top).coerceAtLeast(3.dp.toPx())
-            drawRoundRect(if (hi) palette.streak else palette.reachedDay, Offset(x, chartH - bh), Size(barW, bh), CornerRadius(minOf(barW / 2, 4.dp.toPx())))
-            if (h in listOf(6, 10, 14, 18, 23)) {
+            val cx = i * slot + slot / 2
+            val moment = Moments.indexOfFirst { (_, from, to) -> h in from until to }.coerceAtLeast(0)
+            if (v > 0) {
+                val r = 2.5.dp.toPx() + (slot * 0.42f - 2.5.dp.toPx()) * v / top
+                drawCircle(androidx.compose.ui.graphics.lerp(tints[moment], palette.streak, 0.35f), r, Offset(cx, cy))
+            }
+            if (h in listOf(6, 12, 15, 18, 23)) {
                 val layout = measurer.measure(h.toString(), labelStyle)
-                val lx = (i * slot + slot / 2 - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width)
-                drawText(layout, topLeft = Offset(lx, size.height - layout.size.height))
+                drawText(layout, topLeft = Offset((cx - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height))
             }
         }
     }

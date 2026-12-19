@@ -81,7 +81,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -97,7 +97,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -300,7 +299,9 @@ fun HomeScreen(
         }
 
         val bands = remember(sips) { drinkBands(sips) }
-        val bandLabels = rememberDrinkBandLabels(bands)
+        // What sits on the water: paper on light themes, white at night (dark text on Ink's light water).
+        val rulerInk = if (palette.isDark && !palette.contentTwoTone) Color.White else palette.background
+        val bandLabels = rememberDrinkBandLabels(bands, rulerInk)
         Canvas(Modifier.fillMaxSize()) {
             val surface = surfaceY()
             val amp = waveAmp * (1f + 1.4f * bump.value)
@@ -310,19 +311,11 @@ fun HomeScreen(
             rotate(degrees = tilt, pivot = Offset(size.width / 2f, surface)) {
                 drawWave(surface - 8.dp.toPx(), amp, wavelength, pb, palette.waveBack)
                 drawWave(surface, amp, wavelength, pf, palette.water)
-                val bandsTop = surface + amp + 2.dp.toPx()
-                val bandsBottom = screenHeight + surfaceOffset
-                // When the last drink is not water, the surface is that drink too: the wave is redrawn in its
-                // colour, but only down to where that layer ends, so the water below keeps its own colour.
-                bands.lastOrNull()?.takeIf { it.to >= 0.999f }?.let { topBand ->
-                    val end = bandsBottom - topBand.from * (bandsBottom - bandsTop)
-                    clipRect(left = -size.width, top = -size.height, right = size.width * 2, bottom = end) {
-                        drawWave(surface, amp, wavelength, pf, Color(topBand.drink.color))
-                    }
-                }
-                drawDrinkBands(bands, bandsTop, bandsBottom, bandLabels, palette)
                 if (sheen.value > 0f) drawSheen(surface, sheen.value)
             }
+            // Other drinks: the water stays the theme's water, a thin ruler at the left edge shows how
+            // the glass filled up (user's choice, 19 dec: "Righello").
+            drawDrinkRuler(bands, surface + amp + 12.dp.toPx(), size.height - 28.dp.toPx(), bandLabels, rulerInk)
             ripples.forEach { r ->
                 val t = r.t.value
                 val radius = 8.dp.toPx() + 56.dp.toPx() * t
@@ -736,17 +729,17 @@ private fun drinkBands(sips: List<Sip>): List<DrinkBand> {
         else out += DrinkBand(drink, sip.ml, at, next)
         at = next
     }
-    return out.filter { it.drink != Drink.Water }
+    return out
 }
 
 /** Small "tè 300" tags drawn on the bands that are tall enough. */
 @Composable
-private fun rememberDrinkBandLabels(bands: List<DrinkBand>): List<androidx.compose.ui.text.TextLayoutResult> {
+private fun rememberDrinkBandLabels(bands: List<DrinkBand>, ink: Color): List<androidx.compose.ui.text.TextLayoutResult?> {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val names = bands.map { drinkName(it.drink) }
-    return remember(bands, names) {
+    return remember(bands, names, ink) {
         bands.mapIndexed { i, b ->
-            val ink = if (Color(b.drink.color).luminance() > 0.45f) Color(0xFF111111) else Color(0xFFF1ECE2)
+            if (b.drink == Drink.Water) return@mapIndexed null
             measurer.measure(
                 "${names[i].lowercase()} ${b.ml}",
                 TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = ink),
@@ -755,29 +748,35 @@ private fun rememberDrinkBandLabels(bands: List<DrinkBand>): List<androidx.compo
     }
 }
 
-/** Coloured layers inside the water. Water's own stretches stay the theme's water. */
-private fun DrawScope.drawDrinkBands(
+/**
+ * The ruler: a thin stack at the left edge, one segment per stretch of the glass, oldest at the bottom.
+ * Water segments are faint, other drinks in their colour with a small tag beside them.
+ */
+private fun DrawScope.drawDrinkRuler(
     bands: List<DrinkBand>,
     top: Float,
     bottom: Float,
-    labels: List<androidx.compose.ui.text.TextLayoutResult>,
-    palette: SorsoPalette,
+    labels: List<androidx.compose.ui.text.TextLayoutResult?>,
+    ink: Color,
 ) {
-    if (bands.isEmpty() || bottom <= top) return
-    val extra = size.width * 0.25f
+    if (bands.none { it.drink != Drink.Water } || bottom - top < 40.dp.toPx()) return
+    val x = 12.dp.toPx()
+    val w = 6.dp.toPx()
+    val gap = 3.dp.toPx()
     val height = bottom - top
-    val minLabel = 26.dp.toPx()
+    val minLabel = 16.dp.toPx()
+    // Tags stay clear of the tiles at the bottom of the screen.
+    val labelLimit = size.height - 230.dp.toPx()
     bands.forEachIndexed { i, b ->
-        val y1 = bottom - b.to * height
-        val y2 = bottom - b.from * height
-        drawRect(Color(b.drink.color), Offset(-extra, y1), Size(size.width + extra * 2, y2 - y1))
-        // A thin seam keeps two coloured layers apart.
-        // (The top layer meets the wave of its own colour: no seam there.)
-        if (b.to < 0.999f) drawRect(palette.water.copy(alpha = 0.35f), Offset(-extra, y1), Size(size.width + extra * 2, 1.dp.toPx()))
+        val y1 = bottom - b.to * height + gap / 2
+        val y2 = bottom - b.from * height - gap / 2
+        if (y2 - y1 < 1f) return@forEachIndexed
+        val color = if (b.drink == Drink.Water) ink.copy(alpha = 0.3f) else Color(b.drink.color)
+        drawRoundRect(color, Offset(x, y1), Size(w, y2 - y1), CornerRadius(w / 2))
         val label = labels.getOrNull(i) ?: return@forEachIndexed
-        // Not under the tiles at the bottom, where the tag would collide with them.
-        if (y2 - y1 >= minLabel && (y1 + y2) / 2f < size.height - 230.dp.toPx()) {
-            drawText(label, topLeft = Offset(size.width - 28.dp.toPx() - label.size.width, y1 + (y2 - y1 - label.size.height) / 2f))
+        val cy = (y1 + y2) / 2f
+        if (y2 - y1 >= minLabel && cy < labelLimit) {
+            drawText(label, topLeft = Offset(x + w + 8.dp.toPx(), cy - label.size.height / 2f))
         }
     }
 }

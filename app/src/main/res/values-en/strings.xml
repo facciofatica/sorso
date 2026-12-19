@@ -246,4 +246,11 @@
     <string name="drinks_year">What you drink in a year</string>
     <string name="drinks_only_water">Only water so far. You can pick another drink from Other amount or the quick buttons.</string>
     <string name="coffee_per_day">On average %1$s coffees a day.</string>
+    <string name="hours_sub">How what you drink splits over a day.</string>
+    <string name="hours_total_note" formatted="false">The whole bar is your day: the four parts add up to 100%.</string>
+    <string name="moment_morning">Morning</string>
+    <string name="moment_lunch">Lunch</string>
+    <string name="moment_afternoon">Afternoon</string>
+    <string name="moment_evening">Evening</string>
+    <string name="moment_share" formatted="false">%1$d%% of the day</string>
 </resources>

@@ -247,4 +247,11 @@
     <string name="drinks_year">Cosa bevi in un anno</string>
     <string name="drinks_only_water">Solo acqua, per ora. Puoi scegliere un\'altra bevanda da «Altra quantità» o nei tasti rapidi.</string>
     <string name="coffee_per_day">In media %1$s caffè al giorno.</string>
+    <string name="hours_sub">Come si divide quello che bevi in un giorno.</string>
+    <string name="hours_total_note" formatted="false">Tutta la barra è la tua giornata: le quattro parti insieme fanno 100%.</string>
+    <string name="moment_morning">Mattino</string>
+    <string name="moment_lunch">Pranzo</string>
+    <string name="moment_afternoon">Pomeriggio</string>
+    <string name="moment_evening">Sera</string>
+    <string name="moment_share" formatted="false">%1$d%% della giornata</string>
 </resources>
