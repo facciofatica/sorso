@@ -717,13 +717,15 @@ private data class DrinkBand(val drink: Drink, val ml: Int, val from: Float, val
 /** Today's sips stacked in the order they were drunk; neighbours of the same drink merge. */
 private fun drinkBands(sips: List<Sip>): List<DrinkBand> {
     val ordered = sips.sortedBy { it.atMillis }
-    val total = ordered.sumOf { it.counted }.toFloat()
+    // Alcohol adds nothing to the day but still has its piece of the ruler, by what was drunk.
+    fun shown(s: Sip) = if (Drink.of(s.drink).alcohol) s.ml else s.counted
+    val total = ordered.sumOf { shown(it) }.toFloat()
     if (total <= 0f || ordered.all { Drink.of(it.drink) == Drink.Water }) return emptyList()
     val out = mutableListOf<DrinkBand>()
     var at = 0f
     ordered.forEach { sip ->
         val drink = Drink.of(sip.drink)
-        val next = at + sip.counted / total
+        val next = at + shown(sip) / total
         val last = out.lastOrNull()
         if (last != null && last.drink == drink) out[out.size - 1] = last.copy(ml = last.ml + sip.ml, to = next)
         else out += DrinkBand(drink, sip.ml, at, next)

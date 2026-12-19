@@ -164,7 +164,7 @@
     <string name="supporter_tagline">Un acquisto, una volta sola. Nessun abbonamento, nessun account.</string>
     <string name="supporter_thanks">Grazie: con il tuo acquisto sorso. resta gratis e senza pubblicità per tutti.</string>
     <string name="perk_drinks_title">Altre bevande</string>
-    <string name="perk_drinks_body">Otto bevande, ognuna col suo colore a strati nel bicchiere e le sue misure (tazzina, tazza, mug). Idratazione reale facoltativa.</string>
+    <string name="perk_drinks_body">Dodici bevande, alcolici compresi, ognuna col suo colore e le sue misure (tazzina, media, calice). Gli alcolici si segnano ma non contano per l\'obiettivo. Idratazione reale facoltativa.</string>
     <string name="perk_colors_title">Colori e icone</string>
     <string name="perk_colors_body">Otto palette in più, ognuna chiara e scura: Corallo, Bosco, Lavanda, Menta, Albicocca, Mirtillo, Lampone, Inchiostro. Icone alternative e abbinate.</string>
     <string name="perk_widget_title">Widget della settimana</string>
@@ -254,4 +254,14 @@
     <string name="moment_afternoon">Pomeriggio</string>
     <string name="moment_evening">Sera</string>
     <string name="moment_share" formatted="false">%1$d%% della giornata</string>
+    <string name="drink_soda">Bibita</string>
+    <string name="drink_beer">Birra</string>
+    <string name="drink_wine">Vino</string>
+    <string name="drink_spritz">Spritz</string>
+    <string name="size_beer_small">piccola</string>
+    <string name="size_beer_medium">media</string>
+    <string name="size_pint">pinta</string>
+    <string name="size_wine_glass">calice</string>
+    <string name="add_not_counted">%1$s · non conta</string>
+    <string name="sip_not_counted">non conta per l\'obiettivo</string>
 </resources>

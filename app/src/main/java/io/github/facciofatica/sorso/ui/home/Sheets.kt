@@ -235,7 +235,12 @@ fun OtherAmountSheet(
             }
             val counted = drink.counted(ml, realHydration)
             BasicText(
-                if (buttonLabel == null && counted != ml) stringResource(R.string.add_counts, base, counted) else base,
+                when {
+                    buttonLabel != null -> base
+                    drink.alcohol -> stringResource(R.string.add_not_counted, base)
+                    counted != ml -> stringResource(R.string.add_counts, base, counted)
+                    else -> base
+                },
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = palette.accentContent),
             )
         }
@@ -402,6 +407,10 @@ fun drinkName(drink: Drink): String = stringResource(
         Drink.Sparkling -> R.string.drink_sparkling
         Drink.Herbal -> R.string.drink_herbal
         Drink.Sport -> R.string.drink_sport
+        Drink.Soda -> R.string.drink_soda
+        Drink.Beer -> R.string.drink_beer
+        Drink.Wine -> R.string.drink_wine
+        Drink.Spritz -> R.string.drink_spritz
     },
 )
 
@@ -409,6 +418,8 @@ fun drinkName(drink: Drink): String = stringResource(
 @Composable
 private fun sizeName(drink: Drink, index: Int): String? = when (drink) {
     Drink.Coffee -> stringResource(listOf(R.string.size_espresso, R.string.size_cup, R.string.size_mug)[index])
+    Drink.Beer -> stringResource(listOf(R.string.size_beer_small, R.string.size_beer_medium, R.string.size_pint)[index])
+    Drink.Wine -> if (index == 1) stringResource(R.string.size_wine_glass) else null
     else -> null
 }
 
@@ -464,12 +475,13 @@ fun DrinkPicker(palette: SorsoPalette, selected: Drink, onSelect: (Drink) -> Uni
 @Composable
 private fun DrinkBreakdown(palette: SorsoPalette, sips: List<Sip>) {
     // What each drink added, so the parts sum to the total in the title (also with Idratazione reale).
-    val byDrink = sips.groupBy { Drink.of(it.drink) }.mapValues { (_, l) -> l.sumOf { it.counted } }
+    val byDrink = sips.groupBy { Drink.of(it.drink) }.mapValues { (d, l) -> l.sumOf { if (d.alcohol) it.ml else it.counted } }
         .toList().sortedBy { it.first.ordinal }
-    val total = byDrink.sumOf { it.second }.coerceAtLeast(1)
+    val total = byDrink.filter { !it.first.alcohol }.sumOf { it.second }.coerceAtLeast(1)
     Column {
         Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))) {
-            byDrink.forEach { (d, ml) ->
+            // Alcohol is listed below but takes no room in the bar: it adds nothing to the total.
+            byDrink.filter { !it.first.alcohol && it.second > 0 }.forEach { (d, ml) ->
                 Box(Modifier.weight(ml.toFloat() / total).fillMaxHeight().background(drinkColor(d, palette)))
             }
         }
@@ -528,6 +540,7 @@ private fun SipRow(palette: SorsoPalette, sip: Sip, time: String, onDelete: (Sip
                     add(time)
                     if (drink != Drink.Water) add(drinkName(drink))
                     if (sip.counted in 1 until sip.ml) add(stringResource(R.string.sip_counts, sip.counted))
+                    if (drink.alcohol) add(stringResource(R.string.sip_not_counted))
                 }
                 BasicText(
                     parts.joinToString(" · "),

@@ -163,7 +163,7 @@
     <string name="supporter_tagline">One purchase, once. No subscription, no account.</string>
     <string name="supporter_thanks">Thank you: your purchase keeps sorso. free and ad-free for everyone.</string>
     <string name="perk_drinks_title">Other drinks</string>
-    <string name="perk_drinks_body">Eight drinks, each with its own colour layered in the glass and its own sizes (espresso, cup, mug). Optional real hydration.</string>
+    <string name="perk_drinks_body">Twelve drinks, alcohol included, each with its own colour and sizes (espresso, pint, glass). Alcohol is logged but does not count towards the goal. Optional real hydration.</string>
     <string name="perk_colors_title">Colours and icons</string>
     <string name="perk_colors_body">Eight more palettes, each light and dark: Coral, Forest, Lavender, Mint, Apricot, Blueberry, Raspberry, Ink. Alternative and matching icons.</string>
     <string name="perk_widget_title">Week widget</string>
@@ -253,4 +253,14 @@
     <string name="moment_afternoon">Afternoon</string>
     <string name="moment_evening">Evening</string>
     <string name="moment_share" formatted="false">%1$d%% of the day</string>
+    <string name="drink_soda">Soda</string>
+    <string name="drink_beer">Beer</string>
+    <string name="drink_wine">Wine</string>
+    <string name="drink_spritz">Spritz</string>
+    <string name="size_beer_small">small</string>
+    <string name="size_beer_medium">medium</string>
+    <string name="size_pint">pint</string>
+    <string name="size_wine_glass">glass</string>
+    <string name="add_not_counted">%1$s · does not count</string>
+    <string name="sip_not_counted">does not count towards the goal</string>
 </resources>

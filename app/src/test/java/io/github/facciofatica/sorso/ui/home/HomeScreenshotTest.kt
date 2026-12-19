@@ -103,6 +103,21 @@ class HomeScreenshotTest {
         TodaySipsSheet(io.github.facciofatica.sorso.ui.theme.CartaCobalto, drinkSips, "1.430", onDismiss = {}, onDelete = {})
     }
 
+    @Test fun drinksAlcohol() = shootSheet("drinks_alcohol", dark = false) {
+        TodaySipsSheet(
+            io.github.facciofatica.sorso.ui.theme.CartaCobalto,
+            listOf(io.github.facciofatica.sorso.data.Sip(9, 1_766_080_000_000, 0, 400, "beer", 0), io.github.facciofatica.sorso.data.Sip(8, 1_766_076_000_000, 0, 200, "spritz", 0)) + drinkSips,
+            "1.430", onDismiss = {}, onDelete = {},
+        )
+    }
+
+    @Test fun drinksPickerBeer() = shootSheet("drinks_picker_beer", dark = false) {
+        OtherAmountSheet(
+            io.github.facciofatica.sorso.ui.theme.CartaCobalto, 400, {}, { _, _ -> },
+            title = "Cosa hai bevuto?", showDrinks = true, initialDrink = io.github.facciofatica.sorso.data.Drink.Beer,
+        )
+    }
+
     @Test fun drinksPicker() = shootSheet("drinks_picker", dark = false) {
         OtherAmountSheet(
             io.github.facciofatica.sorso.ui.theme.CartaCobalto, 150, {}, { _, _ -> },
