@@ -62,6 +62,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.draw.clip
@@ -298,10 +301,9 @@ fun HomeScreen(
             waterPath(tone.width, surfaceY(), waveAmp * (1f + 1.4f * bump.value), with(density) { 200.dp.toPx() }, if (reduceMotion) 0f else phaseFront, tilt)
         }
 
-        val bands = remember(sips) { drinkBands(sips) }
         // What sits on the water: paper on light themes, white at night (dark text on Ink's light water).
         val rulerInk = if (palette.isDark && !palette.contentTwoTone) Color.White else palette.background
-        val bandLabels = rememberDrinkBandLabels(bands, rulerInk)
+        val split = remember(sips) { drinkSplit(sips) }
         Canvas(Modifier.fillMaxSize()) {
             val surface = surfaceY()
             val amp = waveAmp * (1f + 1.4f * bump.value)
@@ -313,9 +315,6 @@ fun HomeScreen(
                 drawWave(surface, amp, wavelength, pf, palette.water)
                 if (sheen.value > 0f) drawSheen(surface, sheen.value)
             }
-            // Other drinks: the water stays the theme's water, a thin ruler at the left edge shows how
-            // the glass filled up (user's choice, 19 dec: "Righello").
-            drawDrinkRuler(bands, surface + amp + 12.dp.toPx(), size.height - 28.dp.toPx(), bandLabels, rulerInk)
             ripples.forEach { r ->
                 val t = r.t.value
                 val radius = 8.dp.toPx() + 56.dp.toPx() * t
@@ -334,6 +333,8 @@ fun HomeScreen(
             }
         }
 
+        var splitAt by remember { mutableStateOf(Offset.Zero) }
+        var splitWidth by remember { mutableIntStateOf(0) }
         Column(
             Modifier
                 .fillMaxSize()
@@ -390,6 +391,15 @@ fun HomeScreen(
                     ),
                 )
                 // Today's list, in plain sight once there is something in it (also: tap or hold the number).
+                // What was drunk, when it was not only water (user's choice, 19 dec: "B · Barra che si divide").
+                // Only its room here: the bar itself is drawn outside this blended layer, in its true colours.
+                if (split.isNotEmpty()) Spacer(
+                    Modifier
+                        .padding(top = 18.dp)
+                        .fillMaxWidth()
+                        .height(DrinkSplitHeight)
+                        .onGloballyPositioned { splitAt = it.positionInRoot() - tone.origin; splitWidth = it.size.width },
+                )
                 SipsLink(count = sips.size, palette = palette) { showTodaySips = true }
             }
 
@@ -475,6 +485,19 @@ fun HomeScreen(
                     ),
                 )
             }
+        }
+        // The drinks bar, laid over the place kept for it (user's choice, 19 dec: "B · Barra che si divide").
+        if (split.isNotEmpty() && splitWidth > 0) {
+            // Ink on paper above the water, paper (or white) on the water.
+            val ink = if (splitAt.y + with(density) { 7.dp.toPx() } > surfaceY()) rulerInk else palette.page
+            DrinkSplit(
+                split,
+                palette,
+                ink,
+                Modifier
+                    .offset { androidx.compose.ui.unit.IntOffset(splitAt.x.toInt(), splitAt.y.toInt()) }
+                    .width(with(density) { splitWidth.toDp() }),
+            )
         }
     }
 
@@ -722,74 +745,54 @@ private fun Tile(
 }
 
 /** One stretch of the glass filled by the same drink, as fractions of today's total from the bottom. */
-private data class DrinkBand(val drink: Drink, val ml: Int, val from: Float, val to: Float)
+private val DrinkSplitHeight = 62.dp
 
-/** Today's sips stacked in the order they were drunk; neighbours of the same drink merge. */
-private fun drinkBands(sips: List<Sip>): List<DrinkBand> {
-    // The ruler stands beside the water, so it is made of what each sip added: alcohol takes no room,
-    // a drink that counts half takes half. Every sip is still in the list of the day.
-    val ordered = sips.filter { it.counted > 0 }.sortedBy { it.atMillis }
-    fun shown(s: Sip) = s.counted
-    val total = ordered.sumOf { shown(it) }.toFloat()
-    if (total <= 0f || ordered.all { Drink.of(it.drink) == Drink.Water }) return emptyList()
-    val out = mutableListOf<DrinkBand>()
-    var at = 0f
-    ordered.forEach { sip ->
-        val drink = Drink.of(sip.drink)
-        val next = at + shown(sip) / total
-        val last = out.lastOrNull()
-        if (last != null && last.drink == drink) out[out.size - 1] = last.copy(ml = last.ml + sip.ml, to = next)
-        else out += DrinkBand(drink, sip.ml, at, next)
-        at = next
-    }
-    return out
+/** Today by drink, by what each added to the day, biggest first. Empty when it was all water. */
+private fun drinkSplit(sips: List<Sip>): List<Pair<Drink, Int>> {
+    val parts = sips.filter { it.counted > 0 }.groupBy { Drink.of(it.drink) }
+        .map { (d, l) -> d to l.sumOf { it.counted } }
+        .sortedByDescending { it.second }
+    return if (parts.all { it.first == Drink.Water }) emptyList() else parts
 }
 
-/** Small "tè 300" tags drawn on the bands that are tall enough. */
+/** One bar split by drink, an icon and the millilitres under each piece wide enough to hold them. */
 @Composable
-private fun rememberDrinkBandLabels(bands: List<DrinkBand>, ink: Color): List<androidx.compose.ui.text.TextLayoutResult?> {
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val names = bands.map { drinkName(it.drink) }
-    return remember(bands, names, ink) {
-        bands.mapIndexed { i, b ->
-            if (b.drink == Drink.Water) return@mapIndexed null
-            measurer.measure(
-                "${names[i].lowercase()} ${b.ml}",
-                TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = ink),
-            )
+private fun DrinkSplit(parts: List<Pair<Drink, Int>>, palette: SorsoPalette, ink: Color, modifier: Modifier) {
+    val total = parts.sumOf { it.second }.coerceAtLeast(1).toFloat()
+    // A sip of coffee next to two litres of water still gets a sliver.
+    val weights = parts.map { (it.second / total).coerceAtLeast(0.035f) }
+    val names = parts.map { drinkName(it.first).lowercase() }
+    val description = parts.mapIndexed { i, (_, ml) -> "${names[i]} $ml ml" }.joinToString(", ")
+    Column(
+        modifier
+            .height(DrinkSplitHeight)
+            .padding(horizontal = 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            parts.forEachIndexed { i, (d, _) ->
+                Box(Modifier.weight(weights[i]).fillMaxHeight().background(if (d == Drink.Water) ink else Color(d.color)))
+            }
         }
-    }
-}
-
-/**
- * The ruler: a thin stack at the left edge, one segment per stretch of the glass, oldest at the bottom.
- * Water segments are faint, other drinks in their colour with a small tag beside them.
- */
-private fun DrawScope.drawDrinkRuler(
-    bands: List<DrinkBand>,
-    top: Float,
-    bottom: Float,
-    labels: List<androidx.compose.ui.text.TextLayoutResult?>,
-    ink: Color,
-) {
-    if (bands.none { it.drink != Drink.Water } || bottom - top < 40.dp.toPx()) return
-    val x = 12.dp.toPx()
-    val w = 6.dp.toPx()
-    val gap = 3.dp.toPx()
-    val height = bottom - top
-    val minLabel = 16.dp.toPx()
-    // Tags stay clear of the tiles at the bottom of the screen.
-    val labelLimit = size.height - 230.dp.toPx()
-    bands.forEachIndexed { i, b ->
-        val y1 = bottom - b.to * height + gap / 2
-        val y2 = bottom - b.from * height - gap / 2
-        if (y2 - y1 < 1f) return@forEachIndexed
-        val color = if (b.drink == Drink.Water) ink.copy(alpha = 0.3f) else Color(b.drink.color)
-        drawRoundRect(color, Offset(x, y1), Size(w, y2 - y1), CornerRadius(w / 2))
-        val label = labels.getOrNull(i) ?: return@forEachIndexed
-        val cy = (y1 + y2) / 2f
-        if (y2 - y1 >= minLabel && cy < labelLimit) {
-            drawText(label, topLeft = Offset(x + w + 8.dp.toPx(), cy - label.size.height / 2f))
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            parts.forEachIndexed { i, (d, ml) ->
+                Column(Modifier.weight(weights[i]), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (weights[i] >= 0.09f) {
+                        Image(SorsoIcons.forDrink(d, 250), contentDescription = null, colorFilter = ColorFilter.tint(ink), modifier = Modifier.size(16.dp, 18.dp))
+                        Spacer(Modifier.height(2.dp))
+                        BasicText(
+                            ml.toString(),
+                            maxLines = 1,
+                            softWrap = false,
+                            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 12.sp, fontFeatureSettings = "tnum", color = ink),
+                        )
+                    }
+                }
+            }
         }
     }
 }
