@@ -426,7 +426,8 @@ private fun SwitchRow(label: String, checked: Boolean, palette: SorsoPalette, en
             Modifier
                 .size(48.dp, 28.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background((if (checked) palette.accent else palette.line).copy(alpha = if (enabled) 1f else 0.4f)),
+                // Off: a track of the text colour, so it reads as a switch on every palette (cream knob on cream looked like a pill).
+                .background((if (checked) palette.accent else palette.page.copy(alpha = 0.22f)).copy(alpha = if (enabled) 1f else 0.4f)),
         ) {
             Box(
                 Modifier

@@ -764,7 +764,7 @@ private fun DrinkSplit(parts: List<Pair<Drink, Int>>, palette: SorsoPalette, ink
     val weights = parts.map { (it.second / total).coerceAtLeast(0.11f) }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val names = parts.map { drinkName(it.first).lowercase() }
-    val description = parts.mapIndexed { i, (_, ml) -> "${names[i]} $ml ml" }.joinToString(", ")
+    val description = parts.mapIndexed { i, (_, ml) -> "${names[i]} ${groupThousands(ml, locale)} ml" }.joinToString(", ")
     Column(
         modifier
             .height(DrinkSplitHeight)

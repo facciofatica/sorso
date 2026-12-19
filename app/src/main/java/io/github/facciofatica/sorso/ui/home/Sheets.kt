@@ -614,7 +614,11 @@ private fun CustomDrinkForm(
         CloseButton(palette, onBack, stringResource(R.string.back))
     }
     Spacer(Modifier.height(20.dp))
-    BasicText(stringResource(R.string.custom_name), style = label)
+    Row(Modifier.fillMaxWidth()) {
+        BasicText(stringResource(R.string.custom_name), Modifier.weight(1f), style = label)
+        // How much room is left, so a name that stops growing does not look broken.
+        BasicText("${name.length}/$MAX_NAME", style = label.copy(fontWeight = FontWeight.Medium, color = if (name.length >= MAX_NAME) palette.sheetContent else palette.sheetMuted))
+    }
     Spacer(Modifier.height(8.dp))
     BasicTextField(
         value = name,

@@ -449,7 +449,7 @@ private fun Hours(data: PeriodStats, palette: SorsoPalette) {
         return
     }
     val shares = momentShares(data.hours)
-    val tints = listOf(0f, 0.28f, 0.5f, 0.7f).map { androidx.compose.ui.graphics.lerp(palette.streak, palette.background, it) }
+    val tints = listOf(0f, 0.28f, 0.48f, 0.62f).map { androidx.compose.ui.graphics.lerp(palette.streak, palette.background, it) }
     val onTint = listOf(palette.streakContent, palette.streakContent, palette.page, palette.page)
     // The whole day in one bar: the parts touch, so they read as pieces of the same 100%.
     Row(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(12.dp))) {
@@ -482,23 +482,25 @@ private fun Hours(data: PeriodStats, palette: SorsoPalette) {
     Spacer(Modifier.height(16.dp))
     // Hour by hour: a dot for each hour, bigger the more you drink then.
     val labelStyle = TextStyle(fontFamily = Bricolage, fontSize = 11.sp, color = palette.muted)
-    val hours = (6..23).toList()
+    // 6 to 23, then one last dot for the night (midnight until the day closes).
+    val hours = (6..24).toList()
+    fun valueAt(h: Int) = if (h == 24) (0..5).sumOf { data.hours[it] } else data.hours[h]
     Canvas(Modifier.fillMaxWidth().height(48.dp)) {
         val labelH = 16.dp.toPx()
         val cy = (size.height - labelH) / 2f
         val slot = size.width / hours.size
-        val top = hours.maxOf { data.hours[it] }.coerceAtLeast(1)
+        val top = hours.maxOf { valueAt(it) }.coerceAtLeast(1)
         drawLine(palette.line, Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.dp.toPx())
         hours.forEachIndexed { i, h ->
-            val v = data.hours[h]
+            val v = valueAt(h)
             val cx = i * slot + slot / 2
-            val moment = Moments.indexOfFirst { (_, from, to) -> h in from until to }.coerceAtLeast(0)
+            val moment = if (h == 24) Moments.lastIndex else Moments.indexOfFirst { (_, from, to) -> h in from until to }.coerceAtLeast(0)
             if (v > 0) {
                 val r = 2.5.dp.toPx() + (slot * 0.42f - 2.5.dp.toPx()) * v / top
                 drawCircle(androidx.compose.ui.graphics.lerp(tints[moment], palette.streak, 0.35f), r, Offset(cx, cy))
             }
-            if (h in listOf(6, 12, 15, 18, 23)) {
-                val layout = measurer.measure(h.toString(), labelStyle)
+            if (h in listOf(6, 12, 15, 18, 24)) {
+                val layout = measurer.measure(if (h == 24) "0–5" else h.toString(), labelStyle)
                 drawText(layout, topLeft = Offset((cx - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width), size.height - layout.size.height))
             }
         }
