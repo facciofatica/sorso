@@ -83,7 +83,8 @@ object SorsoIcons {
     val Wine = line("Wine", "M7 2h10l-.6 6a4.4 4.4 0 0 1-8.8 0z", "M12 12.5V21", "M8 21.5h8", "M7.4 6h9.2")
     val Spritz = line("Spritz", "M6.5 3h11v6.5a5.5 5.5 0 0 1-11 0z", "M12 15v6", "M8.5 21.5h7", "M6.5 7h11", "M15 3l3-1.5")
     // A plain tumbler with a sparkle: the user's own drink.
-    val Custom = line("Custom", "M6 6h12l-1.5 16h-9z", "M6.5 12h11", "M18 1.5v4", "M16 3.5h4")
+    // A bottle with a star: the user's own drink, unlike any of the built-in ones.
+    val Custom = line("Custom", "M9.5 2h5", "M10 2v3.5L7.5 9v11.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V9L14 5.5V2", "M12 11.5l1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z")
     val Juice = line("Juice", "M6 6h12l-1.4 16H7.4z", "M6.4 11h11.2", "M13 6l3-4.5h3")
 
     fun forDrink(drink: io.github.facciofatica.sorso.data.Drink, ml: Int): ImageVector = when (drink) {

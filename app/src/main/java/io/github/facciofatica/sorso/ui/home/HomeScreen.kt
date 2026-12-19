@@ -164,7 +164,7 @@ private class Ripple(val x: Float) {
     val t = Animatable(0f)
 }
 
-private data class ToastData(val sipId: Long, val ml: Int)
+private data class ToastData(val sipId: Long, val ml: Int, val counts: Boolean = true)
 
 @Composable
 fun HomeScreen(
@@ -250,7 +250,7 @@ fun HomeScreen(
 
     /** Saves [ml] and lets a drop fall from [from] (a tile), or from the middle of the screen. */
     fun add(ml: Int, drink: Drink, from: androidx.compose.ui.geometry.Rect?) {
-        onAdd(ml, drink) { id -> toast = ToastData(id, ml) }
+        onAdd(ml, drink) { id -> toast = ToastData(id, ml, counts = !drink.alcohol) }
         if (reduceMotion || screenHeight == 0f) return
         val startX = from?.center?.x ?: (tileBounds[1]?.center?.x ?: 0f)
         val startY = from?.top?.minus(with(density) { 14.dp.toPx() }) ?: with(density) { 120.dp.toPx() }
@@ -650,7 +650,7 @@ private fun Toast(data: ToastData, palette: SorsoPalette, onUndo: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(
-            stringResource(R.string.added, data.ml),
+            if (data.counts) stringResource(R.string.added, data.ml) else stringResource(R.string.add_not_counted, stringResource(R.string.added, data.ml)),
             style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.toastContent),
         )
         Spacer(Modifier.size(12.dp))
@@ -760,7 +760,9 @@ private fun drinkSplit(sips: List<Sip>): List<Pair<Drink, Int>> {
 private fun DrinkSplit(parts: List<Pair<Drink, Int>>, palette: SorsoPalette, ink: Color, modifier: Modifier) {
     val total = parts.sumOf { it.second }.coerceAtLeast(1).toFloat()
     // A sip of coffee next to two litres of water still gets a sliver.
-    val weights = parts.map { (it.second / total).coerceAtLeast(0.035f) }
+    // Every piece is wide enough for its icon and number, also a coffee next to two litres of water.
+    val weights = parts.map { (it.second / total).coerceAtLeast(0.11f) }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val names = parts.map { drinkName(it.first).lowercase() }
     val description = parts.mapIndexed { i, (_, ml) -> "${names[i]} $ml ml" }.joinToString(", ")
     Column(
@@ -774,18 +776,25 @@ private fun DrinkSplit(parts: List<Pair<Drink, Int>>, palette: SorsoPalette, ink
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             parts.forEachIndexed { i, (d, _) ->
-                Box(Modifier.weight(weights[i]).fillMaxHeight().background(if (d == Drink.Water) ink else Color(d.color)))
+                // An edge in the ink colour: a drink must not melt into water of a similar colour.
+                Box(
+                    Modifier
+                        .weight(weights[i])
+                        .fillMaxHeight()
+                        .background(if (d == Drink.Water) ink else Color(d.color))
+                        .then(if (d == Drink.Water) Modifier else Modifier.border(1.5.dp, ink, RoundedCornerShape(if (i == 0) 7.dp else 0.dp, if (i == parts.lastIndex) 7.dp else 0.dp, if (i == parts.lastIndex) 7.dp else 0.dp, if (i == 0) 7.dp else 0.dp))),
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             parts.forEachIndexed { i, (d, ml) ->
                 Column(Modifier.weight(weights[i]), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (weights[i] >= 0.09f) {
+                    run {
                         Image(SorsoIcons.forDrink(d, 250), contentDescription = null, colorFilter = ColorFilter.tint(ink), modifier = Modifier.size(16.dp, 18.dp))
                         Spacer(Modifier.height(2.dp))
                         BasicText(
-                            ml.toString(),
+                            groupThousands(ml, locale),
                             maxLines = 1,
                             softWrap = false,
                             style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 12.sp, fontFeatureSettings = "tnum", color = ink),
