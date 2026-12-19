@@ -94,7 +94,7 @@ class SettingsStore(private val context: Context) {
     }
 
     // Again when the custom drinks load or change: quick keys may hold one of them.
-    val settings: Flow<Settings> = context.dataStore.data.combine(DrinkRegistry.all) { prefs, _ -> prefs.toSettings() }
+    val settings: Flow<Settings> = context.dataStore.data.combine(DrinkRegistry.state) { prefs, _ -> prefs.toSettings() }
 
     suspend fun current(): Settings = settings.first()
 
@@ -113,7 +113,7 @@ class SettingsStore(private val context: Context) {
             reminderFrom = this[Keys.reminderFrom] ?: d.reminderFrom,
             reminderTo = this[Keys.reminderTo] ?: d.reminderTo,
             skipIfRecent = this[Keys.skipIfRecent] ?: d.skipIfRecent,
-            formatDrinks = Keys.drinks.map { Drink.of(this[it]) },
+            formatDrinks = Keys.drinks.map { k -> this[k]?.takeUnless { DrinkRegistry.isArchived(it) }.let { Drink.of(it) } },
             colors = this[Keys.colors]?.let { runCatching { ColorTheme.valueOf(it) }.getOrNull() } ?: d.colors,
             icon = this[Keys.icon]?.let { runCatching { AppIcon.valueOf(it) }.getOrNull() } ?: d.icon,
             reminderEveryMin = this[Keys.reminderEvery]?.takeIf { it in REMINDER_INTERVALS } ?: d.reminderEveryMin,

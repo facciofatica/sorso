@@ -667,7 +667,8 @@ private fun Tile(
     val bg = if (format.highlighted) palette.tileHighlight else palette.tile
     val fg = if (format.highlighted) palette.tileHighlightContent else palette.tileContent
     val shape = RoundedCornerShape(28.dp)
-    val label = stringResource(R.string.add_ml, format.ml)
+    val drinkLabel = if (format.drink == Drink.Water) null else drinkName(format.drink).lowercase()
+    val label = if (drinkLabel == null) stringResource(R.string.add_ml, format.ml) else stringResource(R.string.add_ml_drink, format.ml, drinkLabel)
     Column(
         modifier
             .height(128.dp)
@@ -685,6 +686,14 @@ private fun Tile(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Image(format.icon, contentDescription = null, colorFilter = ColorFilter.tint(fg))
+        Column {
+        // Not only the icon: a drink of one's own has a generic one, so the key says its name.
+        if (drinkLabel != null) BasicText(
+            drinkLabel,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = fg.copy(alpha = 0.75f)),
+        )
         Row(verticalAlignment = Alignment.Bottom) {
             BasicText(
                 format.ml.toString(),
@@ -708,6 +717,7 @@ private fun Tile(
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = fg.copy(alpha = 0.8f)),
             )
         }
+        }
     }
 }
 
@@ -716,9 +726,10 @@ private data class DrinkBand(val drink: Drink, val ml: Int, val from: Float, val
 
 /** Today's sips stacked in the order they were drunk; neighbours of the same drink merge. */
 private fun drinkBands(sips: List<Sip>): List<DrinkBand> {
-    val ordered = sips.sortedBy { it.atMillis }
-    // Alcohol adds nothing to the day but still has its piece of the ruler, by what was drunk.
-    fun shown(s: Sip) = if (Drink.of(s.drink).alcohol) s.ml else s.counted
+    // The ruler stands beside the water, so it is made of what each sip added: alcohol takes no room,
+    // a drink that counts half takes half. Every sip is still in the list of the day.
+    val ordered = sips.filter { it.counted > 0 }.sortedBy { it.atMillis }
+    fun shown(s: Sip) = s.counted
     val total = ordered.sumOf { shown(it) }.toFloat()
     if (total <= 0f || ordered.all { Drink.of(it.drink) == Drink.Water }) return emptyList()
     val out = mutableListOf<DrinkBand>()

@@ -60,7 +60,7 @@ class Drink private constructor(
         val builtIns: List<Drink> = listOf(Water, Sparkling, Tea, Herbal, Coffee, Milk, Juice, Sport, Soda, Beer, Wine, Spritz)
 
         /** Built-ins, then the user's own drinks that are not deleted. */
-        val entries: List<Drink> get() = builtIns + DrinkRegistry.active.value
+        val entries: List<Drink> get() = builtIns + DrinkRegistry.active
 
         /** Colours offered for a custom drink: chosen to sit well on every palette. */
         val CustomColors: List<Long> = listOf(
@@ -79,7 +79,7 @@ class Drink private constructor(
             builtIns.firstOrNull { it.key == key }?.let { return it }
             if (key.startsWith(CUSTOM_PREFIX)) {
                 // Deleted drinks still name their past sips; before the list is loaded, a neutral stand-in.
-                return DrinkRegistry.all.value.firstOrNull { it.key == key }
+                return DrinkRegistry.all.firstOrNull { it.key == key }
                     ?: Drink(key, 100, listOf(150, 250, 500), 0xFF9A958C)
             }
             return Water
@@ -89,13 +89,26 @@ class Drink private constructor(
 
 /** The user's own drinks, kept in memory for quick lookups by key. Filled by the app from the database. */
 object DrinkRegistry {
-    private val allFlow = MutableStateFlow<List<Drink>>(emptyList())
-    private val activeFlow = MutableStateFlow<List<Drink>>(emptyList())
-    val all: StateFlow<List<Drink>> = allFlow
-    val active: StateFlow<List<Drink>> = activeFlow
+    /**
+     * The rows themselves, not only the drinks: drinks are equal by key, so a renamed or recoloured drink
+     * would otherwise look unchanged and nothing would redraw.
+     */
+    class Snapshot(val rows: List<CustomDrink>) {
+        val all: List<Drink> = rows.map { Drink.custom(it) }
+        val active: List<Drink> = rows.filter { !it.archived }.map { Drink.custom(it) }
+        override fun equals(other: Any?) = other is Snapshot && other.rows == rows
+        override fun hashCode() = rows.hashCode()
+    }
+
+    private val flow = MutableStateFlow(Snapshot(emptyList()))
+    val state: StateFlow<Snapshot> = flow
+    val all: List<Drink> get() = flow.value.all
+    val active: List<Drink> get() = flow.value.active
+
+    /** A deleted drink of one's own: quick keys holding it go back to water. */
+    fun isArchived(key: String): Boolean = flow.value.rows.any { Drink.CUSTOM_PREFIX + it.id == key && it.archived }
 
     fun update(rows: List<CustomDrink>) {
-        allFlow.value = rows.map { Drink.custom(it) }
-        activeFlow.value = rows.filter { !it.archived }.map { Drink.custom(it) }
+        flow.value = Snapshot(rows)
     }
 }

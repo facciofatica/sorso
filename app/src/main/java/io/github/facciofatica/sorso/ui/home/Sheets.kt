@@ -284,6 +284,10 @@ fun OtherAmountSheet(
                     counted != ml -> stringResource(R.string.add_counts, base, counted)
                     else -> base
                 },
+                Modifier.padding(horizontal = 22.dp),
+                maxLines = 1,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 18.sp),
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = palette.accentContent),
             )
         }
@@ -479,7 +483,7 @@ fun DrinkPicker(
     onEdit: ((Drink) -> Unit)? = null,
     onSelect: (Drink) -> Unit,
 ) {
-    val own by DrinkRegistry.active.collectAsState()
+    val own = DrinkRegistry.state.collectAsState().value.active
     val canAdd = onNew != null && own.size < MAX_CUSTOM_DRINKS
     val tiles: List<Drink?> = Drink.builtIns + own + if (canAdd) listOf(null) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -594,6 +598,10 @@ private fun CustomDrinkForm(
 ) {
     val repository = (LocalContext.current.applicationContext as? SorsoApp)?.repository
     val scope = rememberCoroutineScope()
+    // The keyboard goes away with Fine, with any other choice and on Salva: it must never hide the button.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val dismissKeyboard = { keyboard?.hide(); focus.clearFocus() }
     var name by remember { mutableStateOf(initial.name) }
     var color by remember { mutableStateOf(initial.color) }
     var size by remember { mutableStateOf(initial.sizeMl) }
@@ -613,7 +621,8 @@ private fun CustomDrinkForm(
         onValueChange = { name = it.take(MAX_NAME).replace("\n", "") },
         singleLine = true,
         cursorBrush = SolidColor(palette.sheetContent),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { dismissKeyboard() }),
         textStyle = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = palette.sheetContent),
         decorationBox = { field ->
             Row(
@@ -653,7 +662,7 @@ private fun CustomDrinkForm(
                     .padding(4.dp)
                     .clip(CircleShape)
                     .background(Color(c))
-                    .clickable(role = Role.RadioButton) { color = c }
+                    .clickable(role = Role.RadioButton) { dismissKeyboard(); color = c }
                     .semantics { contentDescription = desc },
             )
         }
@@ -673,8 +682,8 @@ private fun CustomDrinkForm(
         buttonBg = palette.sheetChip,
         line = palette.sheetLine,
         numberSize = 44,
-        onDec = { size -= sizeStep(size, -1) },
-        onInc = { size += sizeStep(size, 1) },
+        onDec = { dismissKeyboard(); size -= sizeStep(size, -1) },
+        onInc = { dismissKeyboard(); size += sizeStep(size, 1) },
     )
     Spacer(Modifier.height(22.dp))
     BasicText(stringResource(R.string.custom_counts), style = label)
@@ -689,7 +698,7 @@ private fun CustomDrinkForm(
                     .clip(RoundedCornerShape(22.dp))
                     .background(if (on) palette.accent else Color.Transparent)
                     .border(1.5.dp, if (on) Color.Transparent else palette.sheetLine, RoundedCornerShape(22.dp))
-                    .clickable(role = Role.RadioButton) { hydration = h },
+                    .clickable(role = Role.RadioButton) { dismissKeyboard(); hydration = h },
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
@@ -710,6 +719,7 @@ private fun CustomDrinkForm(
             .clip(RoundedCornerShape(30.dp))
             .background(if (ready) palette.accent else palette.sheetChip)
             .clickable(enabled = ready && repository != null, role = Role.Button) {
+                dismissKeyboard()
                 val row = initial.copy(name = name.trim(), color = color, sizeMl = size, hydration = hydration)
                 scope.launch {
                     val id = repository?.saveCustomDrink(row) ?: return@launch
@@ -777,7 +787,7 @@ private fun DrinkBreakdown(palette: SorsoPalette, sips: List<Sip>) {
                     Box(Modifier.size(9.dp).clip(CircleShape).background(drinkColor(d, palette)))
                     Spacer(Modifier.size(6.dp))
                     BasicText(
-                        "${drinkName(d)} $ml",
+                        if (d.alcohol) stringResource(R.string.add_not_counted, "${drinkName(d)} $ml") else "${drinkName(d)} $ml",
                         style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = palette.sheetMuted),
                     )
                 }
