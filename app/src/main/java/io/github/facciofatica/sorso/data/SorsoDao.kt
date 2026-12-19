@@ -34,6 +34,21 @@ interface SorsoDao {
     @Query("SELECT * FROM sips WHERE day >= :fromDay ORDER BY atMillis")
     fun sipsSince(fromDay: Long): Flow<List<Sip>>
 
+    @Query("SELECT * FROM custom_drinks ORDER BY id")
+    fun customDrinks(): Flow<List<CustomDrink>>
+
+    @Query("SELECT * FROM custom_drinks ORDER BY id")
+    suspend fun allCustomDrinks(): List<CustomDrink>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveCustomDrink(drink: CustomDrink): Long
+
+    @Query("DELETE FROM custom_drinks")
+    suspend fun deleteAllCustomDrinks()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCustomDrinks(drinks: List<CustomDrink>)
+
     @Query("SELECT MAX(atMillis) FROM sips")
     suspend fun lastSipAt(): Long?
 
@@ -57,11 +72,13 @@ interface SorsoDao {
 
     /** Import: the file replaces everything, in one step. */
     @Transaction
-    suspend fun replaceAll(sips: List<Sip>, goals: List<GoalChange>) {
+    suspend fun replaceAll(sips: List<Sip>, goals: List<GoalChange>, drinks: List<CustomDrink>) {
         deleteAllSips()
         deleteAllGoals()
+        deleteAllCustomDrinks()
         insertSips(sips)
         insertGoals(goals)
+        insertCustomDrinks(drinks)
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

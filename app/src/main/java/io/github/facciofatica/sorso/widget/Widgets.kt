@@ -116,7 +116,7 @@ private fun TapArea(ml: Int, drink: io.github.facciofatica.sorso.data.Drink, mod
     ) {}
 }
 
-private fun unitName(context: Context, drink: io.github.facciofatica.sorso.data.Drink) = context.getString(
+private fun unitName(context: Context, drink: io.github.facciofatica.sorso.data.Drink) = (drink.customName ?: context.getString(
     when (drink) {
         io.github.facciofatica.sorso.data.Drink.Tea -> R.string.drink_tea
         io.github.facciofatica.sorso.data.Drink.Coffee -> R.string.drink_coffee
@@ -130,8 +130,9 @@ private fun unitName(context: Context, drink: io.github.facciofatica.sorso.data.
         io.github.facciofatica.sorso.data.Drink.Wine -> R.string.drink_wine
         io.github.facciofatica.sorso.data.Drink.Spritz -> R.string.drink_spritz
         io.github.facciofatica.sorso.data.Drink.Water -> R.string.drink_water
+        else -> R.string.drink_custom
     },
-).lowercase()
+)).lowercase()
 
 abstract class LiveWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact

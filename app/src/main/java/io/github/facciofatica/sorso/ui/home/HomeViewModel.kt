@@ -140,8 +140,7 @@ class HomeViewModel(
     fun export(uri: Uri, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val ok = runCatching {
-                val (sips, goals) = repository.exportAll()
-                val text = Backup.encode(sips, goals)
+                val text = Backup.encode(repository.exportAll())
                 withContext(Dispatchers.IO) {
                     app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
                 }
@@ -156,8 +155,7 @@ class HomeViewModel(
                 val text = withContext(Dispatchers.IO) {
                     app.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
                 }
-                val (sips, goals) = Backup.decode(text)
-                repository.replaceAll(sips, goals)
+                repository.replaceAll(Backup.decode(text))
                 SorsoWidgets.refresh(app)
             }.isSuccess
             onDone(ok)

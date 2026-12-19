@@ -8,8 +8,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { Auto, Light, Dark }
 
@@ -93,7 +93,8 @@ class SettingsStore(private val context: Context) {
         val realHydration = booleanPreferencesKey("real_hydration")
     }
 
-    val settings: Flow<Settings> = context.dataStore.data.map { it.toSettings() }
+    // Again when the custom drinks load or change: quick keys may hold one of them.
+    val settings: Flow<Settings> = context.dataStore.data.combine(DrinkRegistry.all) { prefs, _ -> prefs.toSettings() }
 
     suspend fun current(): Settings = settings.first()
 

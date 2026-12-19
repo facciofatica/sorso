@@ -25,5 +25,13 @@ class SorsoApp : Application() {
         super.onCreate()
         // Alarms do not survive a restart of the phone; opening the app plans the next reminder again.
         scope.launch { ReminderScheduler.reschedule(this@SorsoApp, settings.current()) }
+        // The user's own drinks, for lookups by key everywhere (names, colours, what they count).
+        scope.launch {
+            repository.customDrinks().collect {
+                io.github.facciofatica.sorso.data.DrinkRegistry.update(it)
+                // A widget drawn before the list was read shows a stand-in name: draw it again.
+                if (it.isNotEmpty()) io.github.facciofatica.sorso.widget.SorsoWidgets.refresh(this@SorsoApp)
+            }
+        }
     }
 }

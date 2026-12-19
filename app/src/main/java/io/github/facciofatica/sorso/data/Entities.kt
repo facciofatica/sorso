@@ -17,6 +17,18 @@ data class Sip(
     @androidx.room.ColumnInfo(defaultValue = "0") val counted: Int = ml,
 )
 
+/** A drink the user made: shown with its name and colour; [hydration] is how much of it counts (percent). */
+@Entity(tableName = "custom_drinks")
+data class CustomDrink(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val color: Long,
+    val hydration: Int,
+    val sizeMl: Int,
+    /** Deleted: gone from the picker, but its past sips keep its name. */
+    val archived: Boolean = false,
+)
+
 /** One drink's share of a period. */
 data class DrinkTotal(val drink: String, val ml: Int)
 

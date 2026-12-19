@@ -2,6 +2,17 @@ package io.github.facciofatica.sorso.ui.home
 
 import android.view.HapticFeedbackConstants
 import io.github.facciofatica.sorso.data.Drink
+import io.github.facciofatica.sorso.data.CustomDrink
+import io.github.facciofatica.sorso.data.DrinkRegistry
+import io.github.facciofatica.sorso.SorsoApp
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.offset
@@ -45,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -87,6 +100,8 @@ private val QuickAmounts = listOf(100, 200, 330, 750)
 internal fun SorsoSheet(
     palette: SorsoPalette,
     onDismiss: () -> Unit,
+    /** For tall content (the drink grid, a form with the keyboard up). Not with a lazy list inside. */
+    scrollable: Boolean = false,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     // Hidden or fully open, no half-way stop.
@@ -115,6 +130,7 @@ internal fun SorsoSheet(
         Column(
             Modifier
                 .fillMaxWidth()
+                .then(if (scrollable) Modifier.imePadding().verticalScroll(rememberScrollState()) else Modifier)
                 .navigationBarsPadding()
                 .padding(start = 28.dp, end = 28.dp, top = 10.dp, bottom = 28.dp),
         ) {
@@ -144,18 +160,45 @@ fun OtherAmountSheet(
     initialDrink: Drink = Drink.Water,
     /** "Idratazione reale": the button says how much the drink counts. */
     realHydration: Boolean = false,
+    /** Open straight on the form for a drink of one's own (previews and tests). */
+    initialEditing: CustomDrink? = null,
 ) {
     var value by remember { mutableFloatStateOf(initialMl.toFloat()) }
     var drink by remember { mutableStateOf(initialDrink) }
+    // A drink of the user's own being made or changed: the sheet shows its form instead.
+    var editing by remember { mutableStateOf(initialEditing) }
     val ml = (value / STEP_ML).roundToInt() * STEP_ML
-    SorsoSheet(palette, onDismiss) { close ->
+    SorsoSheet(palette, onDismiss, scrollable = showDrinks) { close ->
+        val draft = editing
+        if (draft != null) {
+            CustomDrinkForm(
+                palette = palette,
+                initial = draft,
+                onBack = { editing = null },
+                onSaved = { saved ->
+                    editing = null
+                    drink = saved
+                    if (showQuickAmounts) value = saved.sizes[1].toFloat()
+                },
+                onDeleted = { gone ->
+                    editing = null
+                    if (drink == gone) drink = Drink.Water
+                },
+            )
+            return@SorsoSheet
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(title, Modifier.weight(1f), style = title(palette))
             CloseButton(palette, close)
         }
         if (showDrinks) {
             Spacer(Modifier.height(18.dp))
-            DrinkPicker(palette, drink) {
+            DrinkPicker(
+                palette,
+                drink,
+                onNew = { editing = CustomDrink(name = "", color = Drink.CustomColors[0], hydration = 100, sizeMl = 250) },
+                onEdit = { editing = CustomDrink(it.customId ?: 0, it.customName.orEmpty(), it.color, it.hydration, it.sizes[1]) },
+            ) {
                 // Each drink brings its own sizes: a coffee starts from a cup, not from 330 ml.
                 if (it != drink && showQuickAmounts) value = it.sizes[1].toFloat()
                 drink = it
@@ -397,7 +440,7 @@ fun ChoiceSheet(
 
 /** Name of a drink, for lists and pickers. */
 @Composable
-fun drinkName(drink: Drink): String = stringResource(
+fun drinkName(drink: Drink): String = if (drink.isCustom) drink.customName ?: stringResource(R.string.drink_custom) else stringResource(
     when (drink) {
         Drink.Water -> R.string.drink_water
         Drink.Tea -> R.string.drink_tea
@@ -411,6 +454,7 @@ fun drinkName(drink: Drink): String = stringResource(
         Drink.Beer -> R.string.drink_beer
         Drink.Wine -> R.string.drink_wine
         Drink.Spritz -> R.string.drink_spritz
+        else -> R.string.drink_custom
     },
 )
 
@@ -426,57 +470,294 @@ private fun sizeName(drink: Drink, index: Int): String? = when (drink) {
 /** The colour of a drink in the glass: water follows the palette, the others are fixed. */
 fun drinkColor(drink: Drink, palette: SorsoPalette): Color = if (drink == Drink.Water) palette.water else Color(drink.color)
 
-/** Eight drinks in two rows of four: a coloured dot, the icon and the name. */
+/** The drinks four to a row: a coloured dot, the icon and the name; then the user's own and "Nuova". */
 @Composable
-fun DrinkPicker(palette: SorsoPalette, selected: Drink, onSelect: (Drink) -> Unit) {
+fun DrinkPicker(
+    palette: SorsoPalette,
+    selected: Drink,
+    onNew: (() -> Unit)? = null,
+    onEdit: ((Drink) -> Unit)? = null,
+    onSelect: (Drink) -> Unit,
+) {
+    val own by DrinkRegistry.active.collectAsState()
+    val canAdd = onNew != null && own.size < MAX_CUSTOM_DRINKS
+    val tiles: List<Drink?> = Drink.builtIns + own + if (canAdd) listOf(null) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Drink.entries.chunked(4).forEach { row ->
+        tiles.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { d ->
-                    val on = d == selected
-                    val name = drinkName(d)
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .height(64.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (on) palette.sheetChip else Color.Transparent)
-                            .border(if (on) 2.dp else 1.dp, if (on) palette.sheetContent else palette.sheetLine, RoundedCornerShape(16.dp))
-                            .clickable(role = Role.RadioButton) { onSelect(d) }
-                            .semantics { contentDescription = name }
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Box(contentAlignment = Alignment.BottomEnd) {
-                            Icon(SorsoIcons.forDrink(d, 250), palette.sheetContent, Modifier.size(20.dp, 22.dp))
-                            Box(
-                                Modifier
-                                    .offset(x = 4.dp, y = 2.dp)
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(drinkColor(d, palette))
-                                    .border(1.5.dp, palette.sheet, CircleShape),
-                            )
-                        }
-                        BasicText(
-                            name,
-                            maxLines = 1,
-                            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = palette.sheetContent, textAlign = TextAlign.Center),
-                        )
-                    }
+                    if (d == null) NewDrinkTile(palette, Modifier.weight(1f)) { onNew?.invoke() }
+                    else DrinkTile(palette, d, d == selected, Modifier.weight(1f), onLongPress = if (d.isCustom && onEdit != null) ({ onEdit(d) }) else null) { onSelect(d) }
                 }
+                // Keep the last row on the same grid.
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+        if (own.isNotEmpty() && onEdit != null) {
+            Spacer(Modifier.height(2.dp))
+            BasicText(
+                stringResource(R.string.custom_hint),
+                style = TextStyle(fontFamily = Bricolage, fontSize = 12.sp, color = palette.sheetMuted),
+            )
         }
     }
 }
+
+/** At most two rows of drinks of one's own. */
+const val MAX_CUSTOM_DRINKS = 7
+
+@Composable
+private fun DrinkTile(palette: SorsoPalette, d: Drink, on: Boolean, modifier: Modifier, onLongPress: (() -> Unit)?, onClick: () -> Unit) {
+    val name = drinkName(d)
+    val view = LocalView.current
+    Column(
+        modifier
+            .height(64.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (on) palette.sheetChip else Color.Transparent)
+            .border(if (on) 2.dp else 1.dp, if (on) palette.sheetContent else palette.sheetLine, RoundedCornerShape(16.dp))
+            .combinedClickable(
+                role = Role.RadioButton,
+                onLongClick = onLongPress?.let { f -> { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); f() } },
+                onClick = onClick,
+            )
+            .semantics { contentDescription = name }
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Box(contentAlignment = Alignment.BottomEnd) {
+            Icon(SorsoIcons.forDrink(d, 250), palette.sheetContent, Modifier.size(20.dp, 22.dp))
+            Box(
+                Modifier
+                    .offset(x = 4.dp, y = 2.dp)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(drinkColor(d, palette))
+                    .border(1.5.dp, palette.sheet, CircleShape),
+            )
+        }
+        BasicText(
+            name,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = palette.sheetContent, textAlign = TextAlign.Center),
+        )
+    }
+}
+
+@Composable
+private fun NewDrinkTile(palette: SorsoPalette, modifier: Modifier, onClick: () -> Unit) {
+    val desc = stringResource(R.string.custom_new_desc)
+    Column(
+        modifier
+            .height(64.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .dashedBorder(palette.sheetLine, 16.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = desc }
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        BasicText("+", style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 1.em, color = palette.sheetContent))
+        BasicText(
+            stringResource(R.string.custom_new),
+            maxLines = 1,
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = palette.sheetContent, textAlign = TextAlign.Center),
+        )
+    }
+}
+
+private fun Modifier.dashedBorder(color: Color, radius: androidx.compose.ui.unit.Dp) = drawBehind {
+    val stroke = 1.5.dp.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(stroke / 2, stroke / 2),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius(radius.toPx()),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = stroke,
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+        ),
+    )
+}
+
+/** Make or change a drink of one's own: name, colour, usual size and how much it counts. */
+@Composable
+private fun CustomDrinkForm(
+    palette: SorsoPalette,
+    initial: CustomDrink,
+    onBack: () -> Unit,
+    onSaved: (Drink) -> Unit,
+    onDeleted: (Drink) -> Unit,
+) {
+    val repository = (LocalContext.current.applicationContext as? SorsoApp)?.repository
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(initial.name) }
+    var color by remember { mutableStateOf(initial.color) }
+    var size by remember { mutableStateOf(initial.sizeMl) }
+    var hydration by remember { mutableStateOf(initial.hydration) }
+    val isNew = initial.id == 0L
+    val label = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.sheetMuted)
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(stringResource(if (isNew) R.string.custom_title_new else R.string.custom_title_edit), Modifier.weight(1f), style = title(palette))
+        CloseButton(palette, onBack, stringResource(R.string.back))
+    }
+    Spacer(Modifier.height(20.dp))
+    BasicText(stringResource(R.string.custom_name), style = label)
+    Spacer(Modifier.height(8.dp))
+    BasicTextField(
+        value = name,
+        onValueChange = { name = it.take(MAX_NAME).replace("\n", "") },
+        singleLine = true,
+        cursorBrush = SolidColor(palette.sheetContent),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        textStyle = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = palette.sheetContent),
+        decorationBox = { field ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(palette.sheetChip)
+                    .border(1.5.dp, palette.sheetLine, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(Color(color)))
+                Spacer(Modifier.size(12.dp))
+                Box(Modifier.weight(1f)) {
+                    if (name.isEmpty()) BasicText(
+                        stringResource(R.string.custom_name_hint),
+                        style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = palette.sheetMuted.copy(alpha = 0.6f)),
+                    )
+                    field()
+                }
+            }
+        },
+    )
+    Spacer(Modifier.height(20.dp))
+    BasicText(stringResource(R.string.custom_color), style = label)
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Drink.CustomColors.forEachIndexed { i, c ->
+            val on = c == color
+            val desc = stringResource(R.string.custom_color_desc, i + 1)
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, if (on) palette.sheetContent else Color.Transparent, CircleShape)
+                    .padding(4.dp)
+                    .clip(CircleShape)
+                    .background(Color(c))
+                    .clickable(role = Role.RadioButton) { color = c }
+                    .semantics { contentDescription = desc },
+            )
+        }
+    }
+    Spacer(Modifier.height(22.dp))
+    BasicText(stringResource(R.string.custom_size), style = label)
+    Spacer(Modifier.height(6.dp))
+    Stepper(
+        value = size,
+        display = { it.toString() },
+        unit = "ml",
+        canDec = size - sizeStep(size, -1) >= 30,
+        canInc = size + sizeStep(size, 1) <= 1000,
+        decLabel = stringResource(R.string.minus_ml, sizeStep(size, -1)),
+        incLabel = stringResource(R.string.plus_ml, sizeStep(size, 1)),
+        fg = palette.sheetContent,
+        buttonBg = palette.sheetChip,
+        line = palette.sheetLine,
+        numberSize = 44,
+        onDec = { size -= sizeStep(size, -1) },
+        onInc = { size += sizeStep(size, 1) },
+    )
+    Spacer(Modifier.height(22.dp))
+    BasicText(stringResource(R.string.custom_counts), style = label)
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(100 to R.string.custom_counts_full, 50 to R.string.custom_counts_half, 0 to R.string.custom_counts_none).forEach { (h, res) ->
+            val on = h == hydration
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(if (on) palette.accent else Color.Transparent)
+                    .border(1.5.dp, if (on) Color.Transparent else palette.sheetLine, RoundedCornerShape(22.dp))
+                    .clickable(role = Role.RadioButton) { hydration = h },
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    stringResource(res),
+                    style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (on) palette.accentContent else palette.sheetContent),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    BasicText(stringResource(R.string.custom_counts_note), style = TextStyle(fontFamily = Bricolage, fontSize = 12.sp, color = palette.sheetMuted))
+    Spacer(Modifier.height(22.dp))
+    val ready = name.isNotBlank()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .clip(RoundedCornerShape(30.dp))
+            .background(if (ready) palette.accent else palette.sheetChip)
+            .clickable(enabled = ready && repository != null, role = Role.Button) {
+                val row = initial.copy(name = name.trim(), color = color, sizeMl = size, hydration = hydration)
+                scope.launch {
+                    val id = repository?.saveCustomDrink(row) ?: return@launch
+                    onSaved(Drink.custom(row.copy(id = if (isNew) id else row.id)))
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            stringResource(R.string.save),
+            style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = if (ready) palette.accentContent else palette.sheetMuted),
+        )
+    }
+    if (!isNew) {
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .clickable(role = Role.Button) {
+                    // Kept as archived: the sips already logged keep its name and colour.
+                    scope.launch {
+                        repository?.saveCustomDrink(initial.copy(archived = true))
+                        onDeleted(Drink.custom(initial))
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                stringResource(R.string.custom_delete),
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.sheetMuted),
+            )
+        }
+    }
+}
+
+private const val MAX_NAME = 18
+
+/** 10 ml steps for small cups, 50 ml from half a litre up. */
+private fun sizeStep(size: Int, dir: Int) = if (size + (if (dir > 0) 0 else -1) >= 500) 50 else 10
 
 /** Today in one bar: how much of each drink, in the order of the list below. */
 @Composable
 private fun DrinkBreakdown(palette: SorsoPalette, sips: List<Sip>) {
     // What each drink added, so the parts sum to the total in the title (also with Idratazione reale).
     val byDrink = sips.groupBy { Drink.of(it.drink) }.mapValues { (d, l) -> l.sumOf { if (d.alcohol) it.ml else it.counted } }
-        .toList().sortedBy { it.first.ordinal }
+        .toList().sortedBy { Drink.entries.indexOf(it.first).let { i -> if (i < 0) Int.MAX_VALUE else i } }
     val total = byDrink.filter { !it.first.alcohol }.sumOf { it.second }.coerceAtLeast(1)
     Column {
         Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))) {
@@ -708,8 +989,7 @@ private fun StepButton(symbol: String, label: String, enabled: Boolean, fg: Colo
 }
 
 @Composable
-internal fun CloseButton(palette: SorsoPalette, onClick: () -> Unit) {
-    val label = stringResource(R.string.close)
+internal fun CloseButton(palette: SorsoPalette, onClick: () -> Unit, label: String = stringResource(R.string.close)) {
     Box(
         Modifier
             .size(44.dp)

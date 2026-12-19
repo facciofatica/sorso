@@ -18,6 +18,23 @@ class BackupTest {
         assertEquals(goals, g)
     }
 
+    @Test
+    fun roundTripCustomDrinks() {
+        val drinks = listOf(CustomDrink(3, "Kombucha", 0xFF8AB17D, 50, 330), CustomDrink(4, "Orzo", 0xFF6D597A, 100, 150, archived = true))
+        val sips = listOf(Sip(atMillis = 1000, day = 20000, ml = 330, drink = "custom:3", counted = 165))
+        val data = Backup.decode(Backup.encode(sips, emptyList(), drinks))
+        assertEquals(drinks, data.drinks)
+        assertEquals(sips, data.sips)
+    }
+
+    @Test
+    fun customDrinkCounts() {
+        val half = Drink.custom(CustomDrink(3, "Kombucha", 0xFF8AB17D, 50, 330))
+        assertEquals(165, half.counted(330, real = false))
+        assertEquals(listOf(160, 330, 660), half.sizes)
+        assertEquals(0, Drink.Beer.counted(400, real = true))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsOtherFiles() {
         Backup.decode("""{"hello": 1}""")

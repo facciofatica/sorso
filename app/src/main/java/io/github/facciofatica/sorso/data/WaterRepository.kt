@@ -26,9 +26,14 @@ class WaterRepository(private val dao: SorsoDao) {
 
     suspend fun lastSipAt(): Long? = dao.lastSipAt()
 
-    suspend fun exportAll(): Pair<List<Sip>, List<GoalChange>> = dao.allSips() to dao.allGoals()
+    suspend fun exportAll(): Backup.Data = Backup.Data(dao.allSips(), dao.allGoals(), dao.allCustomDrinks())
 
-    suspend fun replaceAll(sips: List<Sip>, goals: List<GoalChange>) = dao.replaceAll(sips, goals)
+    suspend fun replaceAll(data: Backup.Data) = dao.replaceAll(data.sips, data.goals, data.drinks)
+
+    fun customDrinks(): Flow<List<CustomDrink>> = dao.customDrinks()
+
+    /** New or changed custom drink; returns its id. */
+    suspend fun saveCustomDrink(drink: CustomDrink): Long = dao.saveCustomDrink(drink)
 
     companion object {
         const val DEFAULT_GOAL_ML = 2000

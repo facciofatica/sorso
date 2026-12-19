@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.facciofatica.sorso"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.3.2"
+        versionCode = 7
+        versionName = "0.3.3"
         // Test copies (not installed from Play) cannot buy Sostenitore; this lets them switch it on to try it.
         // Set to false before the first upload to Google Play.
         buildConfigField("boolean", "SUPPORTER_PREVIEW", "true")

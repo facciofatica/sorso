@@ -163,7 +163,7 @@
     <string name="supporter_tagline">One purchase, once. No subscription, no account.</string>
     <string name="supporter_thanks">Thank you: your purchase keeps sorso. free and ad-free for everyone.</string>
     <string name="perk_drinks_title">Other drinks</string>
-    <string name="perk_drinks_body">Twelve drinks, alcohol included, each with its own colour and sizes (espresso, pint, glass). Alcohol is logged but does not count towards the goal. Optional real hydration.</string>
+    <string name="perk_drinks_body">Twelve drinks, alcohol included, each with its own colour and sizes (espresso, pint, glass). Alcohol is logged but does not count towards the goal. Plus drinks of your own, with the name and colour you like. Optional real hydration.</string>
     <string name="perk_colors_title">Colours and icons</string>
     <string name="perk_colors_body">Eight more palettes, each light and dark: Coral, Forest, Lavender, Mint, Apricot, Blueberry, Raspberry, Ink. Alternative and matching icons.</string>
     <string name="perk_widget_title">Week widget</string>
@@ -233,6 +233,7 @@
     <string name="quiet_9">Mornings are quiet.</string>
     <string name="quiet_12">Lunchtime is quiet.</string>
     <string name="quiet_15">Afternoons are quiet.</string>
+    <string name="quiet_body_none">Between %1$d and %2$d you usually drink nothing. One glass then and you get there sooner.</string>
     <string name="quiet_body" formatted="false">Between %1$d and %2$d you drink only %3$d%% of your day. One glass then and you get there sooner.</string>
     <string name="busy_title">You drink most between %1$d and %2$d.</string>
     <string name="busy_body" formatted="false">That is %1$d%% of your day.</string>
@@ -257,6 +258,24 @@
     <string name="drink_beer">Beer</string>
     <string name="drink_wine">Wine</string>
     <string name="drink_spritz">Spritz</string>
+    <string name="drink_custom">Drink</string>
+    <string name="custom_new">New</string>
+    <string name="custom_new_desc">Add a drink of your own</string>
+    <string name="custom_title_new">New drink</string>
+    <string name="custom_title_edit">Edit drink</string>
+    <string name="custom_name">Name</string>
+    <string name="custom_name_hint">e.g. kombucha</string>
+    <string name="custom_color">Colour</string>
+    <string name="custom_color_desc">Colour %1$d</string>
+    <string name="custom_size">You usually have</string>
+    <string name="custom_counts">Towards the goal</string>
+    <string name="custom_counts_full">In full</string>
+    <string name="custom_counts_half">Half</string>
+    <string name="custom_counts_none">Doesn\'t count</string>
+    <string name="custom_counts_note">Every sip counts this way, also without Real hydration.</string>
+    <string name="custom_delete">Delete drink</string>
+    <string name="custom_hint">Press and hold one of your drinks to edit it.</string>
+    <string name="back">Back</string>
     <string name="size_beer_small">small</string>
     <string name="size_beer_medium">medium</string>
     <string name="size_pint">pint</string>

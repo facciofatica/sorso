@@ -164,7 +164,7 @@
     <string name="supporter_tagline">Un acquisto, una volta sola. Nessun abbonamento, nessun account.</string>
     <string name="supporter_thanks">Grazie: con il tuo acquisto sorso. resta gratis e senza pubblicità per tutti.</string>
     <string name="perk_drinks_title">Altre bevande</string>
-    <string name="perk_drinks_body">Dodici bevande, alcolici compresi, ognuna col suo colore e le sue misure (tazzina, media, calice). Gli alcolici si segnano ma non contano per l\'obiettivo. Idratazione reale facoltativa.</string>
+    <string name="perk_drinks_body">Dodici bevande, alcolici compresi, ognuna col suo colore e le sue misure (tazzina, media, calice). Gli alcolici si segnano ma non contano per l\'obiettivo. E le tue bevande, col nome e il colore che vuoi. Idratazione reale facoltativa.</string>
     <string name="perk_colors_title">Colori e icone</string>
     <string name="perk_colors_body">Otto palette in più, ognuna chiara e scura: Corallo, Bosco, Lavanda, Menta, Albicocca, Mirtillo, Lampone, Inchiostro. Icone alternative e abbinate.</string>
     <string name="perk_widget_title">Widget della settimana</string>
@@ -234,6 +234,7 @@
     <string name="quiet_9">Il mattino è vuoto.</string>
     <string name="quiet_12">L\'ora di pranzo è vuota.</string>
     <string name="quiet_15">Il pomeriggio è vuoto.</string>
+    <string name="quiet_body_none">Tra le %1$d e le %2$d di solito non bevi. Un bicchiere in quelle ore e arrivi prima.</string>
     <string name="quiet_body" formatted="false">Tra le %1$d e le %2$d bevi solo il %3$d%% della giornata. Un bicchiere in quelle ore e arrivi prima.</string>
     <string name="busy_title">Bevi di più tra le %1$d e le %2$d.</string>
     <string name="busy_body" formatted="false">È il %1$d%% della giornata.</string>
@@ -258,6 +259,24 @@
     <string name="drink_beer">Birra</string>
     <string name="drink_wine">Vino</string>
     <string name="drink_spritz">Spritz</string>
+    <string name="drink_custom">Bevanda</string>
+    <string name="custom_new">Nuova</string>
+    <string name="custom_new_desc">Aggiungi una tua bevanda</string>
+    <string name="custom_title_new">Nuova bevanda</string>
+    <string name="custom_title_edit">Modifica bevanda</string>
+    <string name="custom_name">Nome</string>
+    <string name="custom_name_hint">es. kombucha</string>
+    <string name="custom_color">Colore</string>
+    <string name="custom_color_desc">Colore %1$d</string>
+    <string name="custom_size">Di solito ne bevi</string>
+    <string name="custom_counts">Per l\'obiettivo</string>
+    <string name="custom_counts_full">Per intero</string>
+    <string name="custom_counts_half">Metà</string>
+    <string name="custom_counts_none">Non conta</string>
+    <string name="custom_counts_note">Ogni sorso conta così anche senza Idratazione reale.</string>
+    <string name="custom_delete">Elimina bevanda</string>
+    <string name="custom_hint">Tieni premuta una tua bevanda per modificarla.</string>
+    <string name="back">Indietro</string>
     <string name="size_beer_small">piccola</string>
     <string name="size_beer_medium">media</string>
     <string name="size_pint">pinta</string>

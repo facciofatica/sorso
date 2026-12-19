@@ -516,7 +516,7 @@ private fun Hours(data: PeriodStats, palette: SorsoPalette) {
                     else -> R.string.quiet_15
                 },
             ),
-            body = stringResource(R.string.quiet_body, quiet.fromHour, quiet.toHour, quiet.percent),
+            body = if (quiet.percent == 0) stringResource(R.string.quiet_body_none, quiet.fromHour, quiet.toHour) else stringResource(R.string.quiet_body, quiet.fromHour, quiet.toHour, quiet.percent),
         )
     } else {
         val busy = data.busyWindow

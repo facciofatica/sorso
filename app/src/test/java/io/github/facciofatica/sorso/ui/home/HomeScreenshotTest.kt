@@ -118,6 +118,50 @@ class HomeScreenshotTest {
         )
     }
 
+    private val ownDrinks = listOf(
+        io.github.facciofatica.sorso.data.CustomDrink(1, "Kombucha", 0xFF8AB17D, 100, 330),
+        io.github.facciofatica.sorso.data.CustomDrink(2, "Brodo di miso", 0xFFE9C46A, 50, 250),
+    )
+
+    @Test fun drinksCustom() {
+        io.github.facciofatica.sorso.data.DrinkRegistry.update(ownDrinks)
+        try {
+            shootSheet("drinks_custom", dark = false) {
+                OtherAmountSheet(
+                    io.github.facciofatica.sorso.ui.theme.CartaCobalto, 250, {}, { _, _ -> },
+                    title = "Cosa hai bevuto?", showDrinks = true,
+                    initialDrink = io.github.facciofatica.sorso.data.Drink.custom(ownDrinks[1]),
+                )
+            }
+        } finally {
+            io.github.facciofatica.sorso.data.DrinkRegistry.update(emptyList())
+        }
+    }
+
+    @Test fun drinksCustomForm() = shootSheet("drinks_custom_form", dark = false) {
+        OtherAmountSheet(
+            io.github.facciofatica.sorso.ui.theme.CartaCobalto, 250, {}, { _, _ -> },
+            title = "Cosa hai bevuto?", showDrinks = true,
+            initialEditing = ownDrinks[0].copy(id = 0, color = 0xFF457B9D),
+        )
+    }
+
+    @Test fun drinksCustomFormDark() = shootSheet("drinks_custom_form_dark", dark = true) {
+        OtherAmountSheet(
+            io.github.facciofatica.sorso.ui.theme.NotteTurchese, 250, {}, { _, _ -> },
+            title = "Cosa hai bevuto?", showDrinks = true,
+            initialEditing = ownDrinks[1],
+        )
+    }
+
+    @Test fun drinksCustomFormEmpty() = shootSheet("drinks_custom_form_empty", dark = false) {
+        OtherAmountSheet(
+            io.github.facciofatica.sorso.ui.theme.CartaCobalto, 250, {}, { _, _ -> },
+            title = "Cosa hai bevuto?", showDrinks = true,
+            initialEditing = io.github.facciofatica.sorso.data.CustomDrink(name = "", color = 0xFFE76F51, hydration = 100, sizeMl = 250),
+        )
+    }
+
     @Test fun drinksPicker() = shootSheet("drinks_picker", dark = false) {
         OtherAmountSheet(
             io.github.facciofatica.sorso.ui.theme.CartaCobalto, 150, {}, { _, _ -> },
